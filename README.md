@@ -565,7 +565,7 @@ C11 보안은 0.2.0의 5개에 "보호된 파일 읽기"가 더해져 6개 항�
 
 ## 라이선스와 출처
 
-- 라이선스: GNU Affero General Public License 3판 또는 (선택에 따라) 그 이후 판(AGPL-3.0-or-later, [LICENSE](LICENSE)), 저작권자 BlackBuddle. 고친 판을 배포하거나 네트워크 서비스로 제공하면 그 소스도 같은 라이선스로 공개해야 합니다. 이 프로그램은 보증 없이 제공합니다.
+- 라이선스: GNU Affero General Public License 버전 3 또는 (선택에 따라) 그 이후 버전(AGPL-3.0-or-later, [LICENSE](LICENSE)), 저작권자 BlackBuddle. 고친 버전을 배포하거나 네트워크 서비스로 제공하면 그 소스도 같은 라이선스로 공개해야 합니다. 이 프로그램은 보증 없이 제공합니다.
 - HWPX 형식: 국가표준 KS X 6101(OWPML). XML 규칙은 한글 2024가 저장한 시험 파일에서 하나씩 확인했습니다([docs/rules.md](docs/rules.md)). 한컴이 공개한 OWPML 모델과 대조한 결과는 [docs/owpml-crosscheck.md](docs/owpml-crosscheck.md)에 있습니다.
 - 공문 규칙: 자유롭게 이용할 수 있는 공공 자료만 근거로 씁니다. 행정안전부 「2025 행정업무운영 편람」, 「행정업무의 운영 및 혁신에 관한 규정」과 같은 규정 시행규칙, 한글 맞춤법, 관보·국가기록원·문화체육관광부·법제처의 순화어 자료 등입니다. 출처마다 이용 조건을 [출처 목록](skills/gongmun-style/references/sources.md)에 적었습니다.
 - 한컴 보안 승인 모듈은 이 저장소에 들어 있지 않습니다. 한컴 개발자 센터에서 사용자가 직접 받습니다.
