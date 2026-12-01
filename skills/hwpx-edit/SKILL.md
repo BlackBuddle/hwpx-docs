@@ -5,7 +5,7 @@ description: Change an existing HWPX or .hwp without breaking it — list its sl
 
 # Edit an existing HWPX or HWP
 
-`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"`. A received form keeps its look only if nothing but the text
+`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (if `${CLAUDE_PLUGIN_ROOT}` is unset, use `../../` relative to this `SKILL.md`). A received form keeps its look only if nothing but the text
 changes. These commands change text only; every table, style, picture and ZIP entry stays as it is.
 
 1. `hd slots form.hwpx` -> one line per slot: `p3` (body paragraph), `t1.r2c4` (table 1, row 2, column 4),
@@ -22,6 +22,7 @@ changes. These commands change text only; every table, style, picture and ZIP en
    - RESIDUE: forbidden words, missing required words, placeholders (○○, {{..}}, XXX, ___), unchanged sentences.
 5. Render (skill hwpx-core; tell the user first that Hangul may ask once for file access) and compare with the
    original page.
+- Single-turn shortcut: `hd pipe fill` chains fill/edit + guard (+ preview) in one command (`hd lookup cmd pipe`); pass `--no-png` to `hd preview` for fast intermediate SVG/HTML checks.
 
 Rules: never rebuild a received form from scratch to change its text (the look changes); never edit inside text
 boxes or charts with `--set` unless the user asks (they are `o` slots); the edited paragraphs lose their line layout

@@ -218,6 +218,8 @@ class Hwp:
                     if hwnd == self.main_hwnd or title.endswith(' - 한글'):
                         _hide(hwnd)        # our own document window became visible (seen after some actions)
                         continue
+                    if cls in ('UAC_InputIndicatorOverlayWnd', 'UAC Input Indicator') and not title and not texts:
+                        continue           # Windows 11 TSF IME caret overlay (not a Hangul dialog)
                     kind = identify_dialog(cls, title, texts)
                     if kind == 'security':
                         # The document-security settings window ("보안 수준 높음 / 낮음"): a setting only the user changes.

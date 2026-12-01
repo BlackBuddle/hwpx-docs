@@ -42,6 +42,7 @@ class Layout:
         build.resolve_hang(spec)    # list items: the text column, as the builder resolves it (rules.md H-row)
         inline.resolve(spec)       # a table without `inline` is a character unless it flows (TB11), as the builder decides
         self.paras, self.cells, self.tables = [], [], []
+        self.table_widths = {}      # id(table) -> container width mm
         self.lost = []              # (where, table, block, side, pt): space that Hangul ignores next to a table
         self.styles = spec.get('styles', {})
         self.named = spec.get('named_styles') or {}      # Doc.klass puts a named style's props under the item's own
@@ -74,6 +75,7 @@ class Layout:
             if 'table' in b:
                 t = b['table']
                 self.tables.append((t, here))
+                self.table_widths[id(t)] = width
                 chars = {k: v for k, v in {**inh, **e}.items() if k in read.CHAR_KEYS}
                 base = {**self.cell_para, **chars, **t.get('cell', {})}
                 tpad = t.get('pad', [1.8, 1.8, 0.5, 0.5])

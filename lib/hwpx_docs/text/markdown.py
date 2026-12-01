@@ -634,7 +634,10 @@ def main(args):
     else:
         found = readability.check(s)
         readability.report(found)
-        print('READABILITY FIXED', readability.fix(found))
+        n_fixed = readability.fix(found)
+        print('READABILITY FIXED', n_fixed)
+        if n_fixed:
+            hwpx_build.resolve_hang(s)
     if '--spec' in args:
         json.dump(s, open(args[args.index('--spec') + 1], 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('HWPX WRITTEN', hwpx_build.write(s, dst))

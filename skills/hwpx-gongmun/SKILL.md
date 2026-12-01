@@ -5,7 +5,7 @@ description: Korean official documents as HWPX or HWP — 공문 (기안문, 시
 
 # 공문 and 개조식 보고서
 
-`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"`. Layout only: the wording, item symbols, dates, 붙임 and `끝.`
+`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (if `${CLAUDE_PLUGIN_ROOT}` is unset, use `../../` relative to this `SKILL.md`). Layout only: the wording, item symbols, dates, 붙임 and `끝.`
 follow skill gongmun-style (`${CLAUDE_PLUGIN_ROOT}/skills/gongmun-style/`). Check the text with
 `python "${CLAUDE_PLUGIN_ROOT}/skills/gongmun-style/scripts/check_gongmun.py" <text file>`.
 

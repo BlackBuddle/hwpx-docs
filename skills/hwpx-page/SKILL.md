@@ -5,7 +5,7 @@ description: Page setup in HWPX — paper size, landscape, margins, gutter, colu
 
 # HWPX page
 
-`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"`. Spec: `${CLAUDE_PLUGIN_ROOT}/docs/spec.md` section "Document";
+`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (if `${CLAUDE_PLUGIN_ROOT}` is unset, use `../../` relative to this `SKILL.md`). Spec: `${CLAUDE_PLUGIN_ROOT}/docs/spec.md` section "Document";
 rules S01-S08, S12, S15-S18 in `${CLAUDE_PLUGIN_ROOT}/docs/rules.md`; status in `docs/coverage.md` C4, C10.
 
 ```json

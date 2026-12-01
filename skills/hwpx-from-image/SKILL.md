@@ -5,8 +5,8 @@ description: Reproduce a form exactly from an image or a description as an HWPX 
 
 # Form from an image
 
-`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"`. Full procedure, checklist template and lessons:
-`${CLAUDE_SKILL_DIR}/references/image-to-hwpx.md`. Read it before you start.
+`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (if `${CLAUDE_PLUGIN_ROOT}` is unset, use `../../` relative to this `SKILL.md`). Full procedure, checklist template and lessons:
+`${CLAUDE_SKILL_DIR}/references/image-to-hwpx.md` (or `references/image-to-hwpx.md` relative to this `SKILL.md`). Read it before you start.
 
 Short form:
 1. Save the target as PNG (`hd render topng target.jpg target.png`); find the paper size (default A4 portrait).

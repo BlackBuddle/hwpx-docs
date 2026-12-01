@@ -1,0 +1,37 @@
+{
+  "name": "gongmun",
+  "description": "Korean official document and report layout: keeps intermediate pages filled to at least 85% with minimal trailing whitespace; splits tables of 20%+ page height across rows with repeating headers (at least 2 data rows per part) whenever keeping a table whole would leave 35 mm or more empty, while preserving headings, items, captions, attach lists, and tail blocks.",
+  "extends": "readable",
+  "check": {
+    "fill": 85,
+    "last_lines": 3
+  },
+  "fix": {
+    "units": {
+      "strong": ["heading", "item", "table", "figure", "box", "attach", "tail"],
+      "weak": []
+    },
+    "tables": {
+      "cut_between_rows": true,
+      "repeat_header": true,
+      "min_rows": 2,
+      "header_only_fix": true,
+      "split_gap_mm": 35,
+      "split_min_ratio": 0.20,
+      "free_heights": false,
+      "hold_whole": true
+    },
+    "breaks": {
+      "remove_after_empty": true,
+      "break_fill": 75,
+      "heading_before_break": true,
+      "pull_up": true,
+      "unit_break": true
+    },
+    "spacing": {
+      "fill": true,
+      "tables": true,
+      "max_extra": 6
+    }
+  }
+}

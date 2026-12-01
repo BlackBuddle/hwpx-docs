@@ -1,0 +1,17 @@
+{
+  "name": "hwpx-docs-forms",
+  "displayName": "HWPX Docs Forms",
+  "version": "0.1.0",
+  "description": "Optional add-on of hwpx-docs: layout rules of official Korean forms (measured on real 별지 서식) as packs for page setup, fonts, label shading, lines, and standard form parts.",
+  "author": {
+    "name": "BlackBuddle"
+  },
+  "homepage": "https://github.com/BlackBuddle/hwpx-docs",
+  "repository": "https://github.com/BlackBuddle/hwpx-docs",
+  "logo": "assets/icon.svg",
+  "suggestedPrompts": [
+    "사용 가능한 관공서 양식 팩(law-forms)의 규칙 목록을 보여 줘",
+    "law-forms 팩 규칙으로 신청서 HWPX 양식을 만들어 줘",
+    "기존 HWP 별지 서식과 같은 모양으로 HWPX 양식을 구성해 줘"
+  ]
+}

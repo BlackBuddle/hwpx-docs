@@ -1,0 +1,40 @@
+{
+  "name": "hwpx-docs-forms",
+  "version": "0.1.0",
+  "description": "Optional add-on of hwpx-docs: layout rules of official Korean forms (measured on real 별지 서식) as packs, so a new form gets the page, fonts, label shading, lines and parts (접수 칸, 신청인 표, 서명란, 귀하, 처리 절차) of its family. Off unless you pick a pack.",
+  "author": {
+    "name": "BlackBuddle"
+  },
+  "homepage": "https://github.com/BlackBuddle/hwpx-docs",
+  "repository": "https://github.com/BlackBuddle/hwpx-docs",
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "hwpx",
+    "hwp",
+    "korean",
+    "form",
+    "gongmun",
+    "hancom"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "HWPX Docs Forms",
+    "shortDescription": "Official Korean form layout packs for hwpx-docs",
+    "longDescription": "Optional add-on of hwpx-docs: layout rules of official Korean forms (measured on real 별지 서식) as packs for page setup, fonts, label shading, lines, and standard form parts.",
+    "developerName": "BlackBuddle",
+    "category": "Productivity",
+    "capabilities": [
+      "Instructions",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/BlackBuddle/hwpx-docs",
+    "defaultPrompt": [
+      "사용 가능한 관공서 양식 팩(law-forms)의 규칙 목록을 보여 줘",
+      "law-forms 팩 규칙으로 신청서 HWPX 양식을 만들어 줘",
+      "기존 HWP 별지 서식과 같은 모양으로 HWPX 양식을 구성해 줘"
+    ],
+    "brandColor": "#A3301C",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.svg"
+  }
+}

@@ -228,8 +228,11 @@ class Doc(TextMixin, TableMixin, ObjectsMixin, PageMixin):
             extra = carry or (first_runs if not out else '')
             carry = ''
             done = False
-            for key in [k for k in b if registry.block_handlers(k)]:     # feature packages (registry.py)
-                for handler in registry.block_handlers(key):
+            for key in list(b):                                          # feature packages (registry.py)
+                handlers = registry.block_handlers(key)
+                if not handlers:
+                    continue
+                for handler in handlers:
                     r = handler(self, b, ctx, extra, pending_break)
                     if isinstance(r, dict):                              # a substitute block (a fallback)
                         b = r

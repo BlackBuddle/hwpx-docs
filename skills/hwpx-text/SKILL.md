@@ -5,7 +5,7 @@ description: Text in HWPX — fonts, sizes, 자간/장평, paragraph spacing, in
 
 # HWPX text
 
-`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"`. Spec keys: `${CLAUDE_PLUGIN_ROOT}/docs/spec.md` sections
+`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (if `${CLAUDE_PLUGIN_ROOT}` is unset, use `../../` relative to this `SKILL.md`). Spec keys: `${CLAUDE_PLUGIN_ROOT}/docs/spec.md` sections
 "Runs", "Char props", "Para props".
 
 ## Markdown and HTML
@@ -21,12 +21,11 @@ description: Text in HWPX — fonts, sizes, 자간/장평, paragraph spacing, in
 
 ## Readability
 
-`hd readability <file.hwpx|spec.json> [--fix fixed.json]` prints `RDnn <where>: <problem>` and `READABILITY ...`.
+`hd readability <file.hwpx|spec.json> [--fix fixed.json]` prints `RDnn <where>: <problem>` and `READABILITY ...` (RD01-RD17).
 - A reproduction (image, HTML, an existing form) keeps the target's look: report the findings, change nothing
   (`hd html` does this).
 - A new document (Markdown, a description) gets the safe fixes: word break, line spacing, contrast, cell margins,
-  keep-with-next headings, repeated table headers (`hd md` applies them unless `--keep`). Tell the user the advice
-  items (gaps in justified lines, small text, long lines, heading spacing).
+  keep-with-next headings/table intros, repeated table headers (3+ row marked tables), table width/margin alignment (`RD16`), bottom-border overhang & `after`->next block separation (`RD17`), `RD02` `condense`/cell left-align, and multi-level hanging list vertical alignment (`RD15` sets `hang`/`hang_under`; opt out with `"hang": false`) (`hd md` and `hd pipe make` apply them unless `--keep`; `pipe make` also sets `widow` and 2+ page `page_number`). Tell the user the advice items (small text, long lines, heading spacing).
 
 ## More text keys (`docs/spec.md` "More keys of the feature packages": "Text and styles", "Fields and references")
 

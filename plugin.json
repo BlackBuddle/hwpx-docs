@@ -1,0 +1,17 @@
+{
+  "name": "hwpx-docs",
+  "displayName": "HWPX Docs",
+  "version": "0.5.0",
+  "description": "Make, read, edit and check HWPX (OWPML, KS X 6101) and HWP (HWP 5.0) documents for Hancom Office Hangul with JSON spec builder, Markdown/HTML conversion, form filling, page fitting, preview rendering, readability checks, and gongmun-style.",
+  "author": {
+    "name": "BlackBuddle"
+  },
+  "homepage": "https://github.com/BlackBuddle/hwpx-docs",
+  "repository": "https://github.com/BlackBuddle/hwpx-docs",
+  "logo": "assets/icon.svg",
+  "suggestedPrompts": [
+    "이 Markdown 문서를 한글 HWPX 보고서로 만들어 줘",
+    "받은 한글 신청서 양식의 입력 칸을 조회하고 값을 채워 줘",
+    "이 HWPX 문서의 가독성과 쪽 나눔을 점검하고 정리해 줘"
+  ]
+}

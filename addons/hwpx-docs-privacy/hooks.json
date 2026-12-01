@@ -1,0 +1,30 @@
+{
+  "hwpx-docs-privacy": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python scripts/agy_hook.py session-start || py -3 scripts/agy_hook.py session-start",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "read_file|run_command|grep_search|view_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python scripts/agy_hook.py pre-tool || py -3 scripts/agy_hook.py pre-tool",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python scripts/agy_hook.py pre-invocation || py -3 scripts/agy_hook.py pre-invocation",
+        "timeout": 20
+      }
+    ]
+  }
+}

@@ -130,13 +130,13 @@ class Refs:
                     lv['start'] = int(ph.get('start'))
                 levels.append(lv)
             self.numberings[nb.get('id')] = levels
-        self.tabs = {}               # tabPr id -> spec `tabs` (only a tabPr that has stops)
+        self.tabs = {}               # tabPr id -> spec `tabs` (stops or auto_left/auto_right)
         for tp in root.iter('{%s}tabPr' % NS['hh']):
             items = tp.findall('hp:switch/hp:case/hh:tabItem', NS) or tp.findall('hh:tabItem', NS)      # case = real HWPUNIT; unit CHAR = 1/5 of it (textstyle/rules.md TS02)
-            if items:
+            auto = {'auto_left': tp.get('autoTabLeft') == '1', 'auto_right': tp.get('autoTabRight') == '1'}
+            if items or any(auto.values()):
                 stops = [{'pos': mm(int(t.get('pos')) * (5 if t.get('unit') == 'CHAR' else 1)), 'type': t.get('type').lower(),
                           'leader': t.get('leader', 'NONE').lower()} for t in items]
-                auto = {'auto_left': tp.get('autoTabLeft') == '1', 'auto_right': tp.get('autoTabRight') == '1'}
                 self.tabs[tp.get('id')] = dict(stops=stops, **auto) if any(auto.values()) else stops
         self.char = {c.get('id'): self.char_props(c) for c in root.iter('{%s}charPr' % NS['hh'])}
         authors = {a.get('id'): a.get('name') for a in root.iter('{%s}trackChangeAuthor' % NS['hh'])}

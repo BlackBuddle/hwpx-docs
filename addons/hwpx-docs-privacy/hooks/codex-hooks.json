@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,runpy,sys; r=os.environ.get('CODEX_PLUGIN_ROOT') or os.environ.get('CLAUDE_PLUGIN_ROOT') or '.'; sys.argv=[os.path.join(r,'scripts','hook.py'),sys.argv[1]]; runpy.run_path(sys.argv[0],run_name='__main__')\" session-start || py -3 -c \"import os,runpy,sys; r=os.environ.get('CODEX_PLUGIN_ROOT') or os.environ.get('CLAUDE_PLUGIN_ROOT') or '.'; sys.argv=[os.path.join(r,'scripts','hook.py'),sys.argv[1]]; runpy.run_path(sys.argv[0],run_name='__main__')\" session-start || exit 2",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Bash|PowerShell|Monitor|Grep|read_file|view_file|shell|shell_command|exec_command|run_command|grep_search",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,runpy,sys; r=os.environ.get('CODEX_PLUGIN_ROOT') or os.environ.get('CLAUDE_PLUGIN_ROOT') or '.'; sys.argv=[os.path.join(r,'scripts','hook.py'),sys.argv[1]]; runpy.run_path(sys.argv[0],run_name='__main__')\" pre-tool || py -3 -c \"import os,runpy,sys; r=os.environ.get('CODEX_PLUGIN_ROOT') or os.environ.get('CLAUDE_PLUGIN_ROOT') or '.'; sys.argv=[os.path.join(r,'scripts','hook.py'),sys.argv[1]]; runpy.run_path(sys.argv[0],run_name='__main__')\" pre-tool || exit 2",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,runpy,sys; r=os.environ.get('CODEX_PLUGIN_ROOT') or os.environ.get('CLAUDE_PLUGIN_ROOT') or '.'; sys.argv=[os.path.join(r,'scripts','hook.py'),sys.argv[1]]; runpy.run_path(sys.argv[0],run_name='__main__')\" prompt || py -3 -c \"import os,runpy,sys; r=os.environ.get('CODEX_PLUGIN_ROOT') or os.environ.get('CLAUDE_PLUGIN_ROOT') or '.'; sys.argv=[os.path.join(r,'scripts','hook.py'),sys.argv[1]]; runpy.run_path(sys.argv[0],run_name='__main__')\" prompt || exit 2",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

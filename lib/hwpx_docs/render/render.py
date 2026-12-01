@@ -83,25 +83,54 @@ function AwaitA($op) { $t = ([System.WindowsRuntimeSystemExtensions].GetMethods(
 '''
 
 
-def pdf_pages(pdf, out_stem, dpi=96):
-    """PDF -> one PNG per page with Windows.Data.Pdf. Returns the PNG paths."""
-    script = WINRT + rf'''
+def _pdf_render_script(pdf, out_stem, dpi=96, target_widths=None):
+    widths = '@(' + ','.join(str(int(w)) for w in (target_widths or ())) + ')'
+    return WINRT + rf'''
+$widths = {widths}
+$scale = 1.0
 $f = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync({_q(os.path.abspath(pdf))})) ([Windows.Storage.StorageFile])
 $doc = Await ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($f)) ([Windows.Data.Pdf.PdfDocument])
 for ($i = 0; $i -lt $doc.PageCount; $i++) {{
   $page = $doc.GetPage($i)
   $opt = New-Object Windows.Data.Pdf.PdfPageRenderOptions
-  $opt.DestinationWidth = [uint32][math]::Round($page.Size.Width * {dpi} / 96)
+  $target = 0
+  if ($i -lt $widths.Count -and $widths[$i] -gt 0) {{
+    $target = [int]$widths[$i]
+    $opt.DestinationWidth = [uint32][math]::Round($target * $scale)
+  }} else {{
+    $opt.DestinationWidth = [uint32][math]::Round($page.Size.Width * {dpi} / 96)
+  }}
   $opt.BitmapEncoderId = [Windows.Graphics.Imaging.BitmapEncoder]::PngEncoderId
   $out = {_q(os.path.abspath(out_stem) + '_p')} + ($i + 1) + '.png'
-  $fs = [System.IO.File]::Create($out)
   $ms = New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
   AwaitA ($page.RenderToStreamAsync($ms, $opt))
+  if ($i -eq 0 -and $target -gt 0) {{
+    $hdr = New-Object byte[] 24
+    $rs0 = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($ms.GetInputStreamAt(0))
+    $n0 = $rs0.Read($hdr, 0, 24)
+    $rs0.Dispose()
+    if ($n0 -ge 20) {{
+      $got = (([uint32]$hdr[16] -shl 24) -bor ([uint32]$hdr[17] -shl 16) -bor ([uint32]$hdr[18] -shl 8) -bor [uint32]$hdr[19])
+      if ($got -gt 0 -and [math]::Abs([int]$got - $target) -gt 1) {{
+        $scale = $target / [double]$got
+        $opt.DestinationWidth = [uint32][math]::Round($target * $scale)
+        $ms.Dispose()
+        $ms = New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
+        AwaitA ($page.RenderToStreamAsync($ms, $opt))
+      }}
+    }}
+  }}
+  $fs = [System.IO.File]::Create($out)
   $rs = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($ms.GetInputStreamAt(0))
-  $rs.CopyTo($fs); $fs.Close()
+  $rs.CopyTo($fs); $rs.Dispose(); $fs.Close(); $ms.Dispose()
   Write-Output $out
 }}
 '''
+
+
+def pdf_pages(pdf, out_stem, dpi=96, target_widths=None):
+    """PDF -> one PNG per page with Windows.Data.Pdf. Returns the PNG paths."""
+    script = _pdf_render_script(pdf, out_stem, dpi, target_widths)
     return [line.strip() for line in _ps(script).splitlines() if line.strip().endswith('.png')]
 
 
@@ -127,7 +156,7 @@ Write-Output ($dec.DpiX)
     return dpi
 
 
-def html_pages(html, out_dir, dpi=96):
+def html_pages(html, out_dir, dpi=96, target_widths=None):
     edge = next((e for e in EDGE if os.path.exists(e)), None)
     if not edge:
         raise RuntimeError('Microsoft Edge not found')
@@ -143,13 +172,22 @@ def html_pages(html, out_dir, dpi=96):
     # runs, msedge.exe exits 0 and writes nothing (seen 2026-11-14). Also needs a process outside the Bash sandbox.
     args = ','.join(_q(a) for a in ('--headless=new', '--no-first-run', '--disable-gpu', '--no-pdf-header-footer',
                                     f'--user-data-dir={profile}', f'--print-to-pdf={pdf}', url))
+    script = (
+        f"Start-Process -FilePath {_q(edge)} -ArgumentList {args} -Wait\n"
+        f"if (-not (Test-Path -LiteralPath {_q(pdf)})) {{ Write-Error 'NO_PDF'; exit 3 }}\n"
+        + _pdf_render_script(pdf, os.path.join(profile, 'p'), dpi, target_widths)
+    )
     import shutil
     try:            # the Edge profile (about 22 MB) is only for this print: it goes when the pages are out
-        _ps(f"Start-Process -FilePath {_q(edge)} -ArgumentList {args} -Wait")
-        if not os.path.exists(pdf):
-            raise RuntimeError('Edge wrote no PDF (run outside the Bash sandbox; see rules.md W07)')
+        try:
+            ps_out = _ps(script)
+        except RuntimeError:
+            if not os.path.exists(pdf):
+                raise RuntimeError('Edge wrote no PDF (run outside the Bash sandbox; see rules.md W07)')
+            raise
+        rendered = [line.strip() for line in ps_out.splitlines() if line.strip().endswith('.png')]
         pngs = []
-        for n, p in enumerate(pdf_pages(pdf, os.path.join(profile, 'p'), dpi), start=1):   # ASCII paths for PowerShell
+        for n, p in enumerate(rendered, start=1):   # ASCII paths for PowerShell
             dst = f'{stem}_p{n}.png'
             shutil.move(p, dst)
             pngs.append(dst)

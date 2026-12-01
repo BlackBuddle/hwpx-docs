@@ -1,0 +1,18 @@
+{
+  "name": "hwpx-docs-privacy",
+  "displayName": "HWPX Docs Privacy",
+  "version": "0.1.0",
+  "description": "Optional add-on of hwpx-docs: rule-based pseudonymization layer for Hangul documents containing personal data. Masks detected personal data into local-vault tags and gates direct document reads/commands via Antigravity hooks. Ships disabled by default.",
+  "author": {
+    "name": "BlackBuddle"
+  },
+  "homepage": "https://github.com/BlackBuddle/hwpx-docs",
+  "repository": "https://github.com/BlackBuddle/hwpx-docs",
+  "logo": "assets/icon.svg",
+  "disabled": true,
+  "suggestedPrompts": [
+    "개인정보가 포함된 한글 문서의 입력 칸을 마스킹 상태로 확인해 줘",
+    "현재 개인정보 보호 금고의 상태와 태그 목록을 확인해 줘",
+    "개인정보를 가명 태그로 유지하면서 받은 한글 양식을 채워 줘"
+  ]
+}

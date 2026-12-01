@@ -5,7 +5,7 @@ description: Apply a measured forms pack (page, fonts, label shading, lines, par
 
 # Forms pack (optional)
 
-Needs the plugin hwpx-docs. `hd` = the command of its skill hwpx-core. `PACK` = `${CLAUDE_PLUGIN_ROOT}/packs/<pack>`
+Needs the plugin hwpx-docs. `hd` = the command of its skill hwpx-core. `PACK` = `${CLAUDE_PLUGIN_ROOT}/packs/<pack>` (if `${CLAUDE_PLUGIN_ROOT}` is unset, `<addon_root>` is `../../` relative to this `SKILL.md`, so `PACK` is `../../packs/<pack>`)
 (`ls ${CLAUDE_PLUGIN_ROOT}/packs`; no pack there = nothing to apply, build the form with hwpx-core alone).
 Format: `docs/forms-pack.md` of hwpx-docs. A pack is applied only when the user picks it.
 

@@ -29,6 +29,7 @@ Sources: 행정안전부 「2025 행정업무운영 편람」 (S01) and 2011 edi
 When only the 공문 tone is wanted (for example in chat replies), apply the endings, words and sentence rules above. Do not add 수신, 제목, item symbols, 붙임 or `끝.`. Keep everyday notation (`오전 11시 40분` is fine). Example: `오늘 점심 메뉴를 다음과 같이 알려 드립니다. 메뉴는 김치찌개로 정하였습니다. 11시 40분까지 식당 앞에 모여 주시기 바랍니다.`
 
 ## References (stable file names)
+- Targeted lookup (when `hwpx-docs` `hd.py` is available): `hd lookup gongmun <query>` searches rules, wording, and notation directly instead of reading full reference files.
 - `references/phrases.md` — sentence patterns by document type and purpose, titles, address words, stock phrases (PH01-PH136).
 - `references/wording.md` — ending rules (EN), word tables P (2025 편람 list, 1993 list S11, pairs selected by this skill), T (translation style, stock forms), A (overbearing), X (discriminatory).
 - `references/grammar.md` — content rules, spelling, spacing, sentence grammar, plain Korean, reader's side (G01-G53).

@@ -166,12 +166,54 @@ def order_and_head():
     assert spec['body'][20]['table'].get('header_rows') == 1 and spec['body'][20]['table'].get('repeat_header')
 
 
+def border_after_preserved():
+    """Step 8 spacing fill must not inflate `after` on bottom-bordered or filled paragraphs (would push border onto next line)."""
+    spec = _plan((12, 8), sub=False)
+    spec['body'][0] = {'p': '1. 밑줄 제목', 'bold': True, 'size': 16, 'after': 0,
+                       'border': {'bottom': '0.35mm solid #1B365D'}, 'border_offset': [1.2, 1.2, 1.2, 0]}
+    spec['body'][1]['before'] = 5.5
+    fix.fix(spec, profile='readable')
+    assert spec['body'][0].get('after', 0) == 0, spec['body'][0]
+
+
+def gongmun_table_rebalance():
+    """gongmun splits a 20%+ table when keeping it whole would leave >= 35 mm empty, rebalancing if only 1 row spills."""
+    body = [{'p': f'본문 문단 {i}입니다. ' + '가나다라마바사아자차카타파하 ' * 6, 'after': 5} for i in range(18)]
+    tbl = {
+        'table': {
+            'cols': [40, 130],
+            'inline': False,
+            'border': '0.12mm solid #CBD5E1',
+            'rows': [[{'p': '구분', 'bold': True, 'fill': '#EEE'}, {'p': '내용', 'bold': True, 'fill': '#EEE'}]]
+                    + [[f'항목{r}', '세부 설명 내용입니다. ' * 5] for r in range(4)],
+        }
+    }
+    tail = [{'p': '후속 문단입니다. ' * 5, 'after': 5} for _ in range(4)]
+    for k in range(12, 19):
+        sp = {'body': copy.deepcopy(body[:k]) + [copy.deepcopy(tbl)] + copy.deepcopy(tail)}
+        sp_split = copy.deepcopy(sp)
+        sp_split['body'][k]['table'].update(page_break='table', header_rows=1, repeat_header=True)
+        pgs_naive = model.pages(sp_split)
+        f_naive = check.check(sp_split, profile='gongmun')[0]
+        if len(pgs_naive) >= 2 and any(f.kind == 'table_rows' and f.extra.get('which') == 'last' for f in f_naive):
+            fix.fix(sp, profile='gongmun')
+            found, pgs = check.check(sp, profile='gongmun')
+            assert sp['body'][k]['table'].get('page_break') == 'table', sp['body'][k]['table']
+            assert sp['body'][k]['table'].get('repeat_header') is True
+            assert pgs[0].fill >= 0.85, pgs[0].fill
+            assert not any(f.kind in ('table_rows', 'empty') for f in found), [str(x) for x in found]
+            return
+    raise AssertionError('no 1-row spill case found for gongmun_table_rebalance')
+
+
 def run():
     paginator()
     plan()
     table_and_last()
     flow()
     order_and_head()
+    border_after_preserved()
+    gongmun_table_rebalance()
     from . import tests_units
     tests_units.run()
     print('SELFTEST pagefit: paginator, plan fix, table cut, short last page, columns / footnotes / objects, reading units OK')

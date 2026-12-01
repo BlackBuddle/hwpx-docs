@@ -1,0 +1,44 @@
+{
+  "name": "blackbuddle",
+  "interface": {
+    "displayName": "BlackBuddle HWPX Docs"
+  },
+  "plugins": [
+    {
+      "name": "hwpx-docs",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "hwpx-docs-forms",
+      "source": {
+        "source": "local",
+        "path": "./addons/hwpx-docs-forms"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "hwpx-docs-privacy",
+      "source": {
+        "source": "local",
+        "path": "./addons/hwpx-docs-privacy"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

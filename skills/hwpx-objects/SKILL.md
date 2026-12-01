@@ -5,7 +5,7 @@ description: Drawing objects in HWPX — rectangles, ellipses, lines and arrows,
 
 # HWPX objects
 
-`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"`. Spec: `${CLAUDE_PLUGIN_ROOT}/docs/spec.md` sections "Shape",
+`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (if `${CLAUDE_PLUGIN_ROOT}` is unset, use `../../` relative to this `SKILL.md`). Spec: `${CLAUDE_PLUGIN_ROOT}/docs/spec.md` sections "Shape",
 "Chart" and the `pic` block; rules S25, G01-G02 in `${CLAUDE_PLUGIN_ROOT}/docs/rules.md`; status in
 `${CLAUDE_PLUGIN_ROOT}/docs/coverage.md` C6.
 

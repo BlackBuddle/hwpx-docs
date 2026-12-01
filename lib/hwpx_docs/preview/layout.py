@@ -149,10 +149,17 @@ def items_of(ctx, b, cst, pp, units=None):
     note, page number or equation; -1 for a bullet or number in front)."""
     items = []
     unit = [0]
+    tdef = pp.get('tabs') or b.get('tabs')
+    auto_hang = -pp['indent'] if (pp['indent'] < 0 and isinstance(tdef, dict) and tdef.get('auto_left')) else 0.0
 
     def text(t, st, one=False):
         for k, ch in enumerate(t):
-            items.append((ch, 0.0 if ch == '\n' else cwidth(ch, st), st, None))
+            if ch == '\t' and auto_hang > 0 and not any(it[0] == '\n' for it in items):
+                cur_x = sum(it[1] for it in items)
+                w = (auto_hang - cur_x) if auto_hang > cur_x else cwidth(ch, st)
+            else:
+                w = 0.0 if ch == '\n' else cwidth(ch, st)
+            items.append((ch, w, st, None))
             if units is not None:
                 units.append(unit[0])
                 if not one:
@@ -320,7 +327,7 @@ class Para:
             ind = max(pp['indent'], 0) if first else max(-pp['indent'], 0)
             dx, avail = (pp['left'] + ind) * PT, self.width - (pp['left'] + pp['right'] + ind) * PT
         return dict(seg=seg, vs=vs, base=BASE * vs, pitch=pitch, first=first, last=last, dx=dx, avail=avail,
-                    align=pp['align'], origin=pp['left'] * PT, tabs=self.tabs, fit=self.forced)
+                    align=pp['align'], origin=pp['left'] * PT, indent=pp['indent'], tabs=self.tabs, fit=self.forced)
 
     def row(self, parts, start):
         """The atom of one row: its lines side by side (more than one when an object splits the row), first item `start`."""
@@ -413,7 +420,10 @@ def box_para(atoms, pp, width_mm, ctx=None):
     """Paragraph border/fill: the box runs from the top of the paragraph (spacing before included) minus the top offset
     to its bottom (spacing after included) plus the bottom offset; the offsets take no room in the flow (measured)."""
     off = pp.get('border_offset')
-    off = off if isinstance(off, list) else [0, 0, 0, 0]
+    if isinstance(off, (int, float)):
+        off = [float(off)] * 4
+    elif not (isinstance(off, list) and len(off) == 4):
+        off = [0, 0, 0, 0]
     h = sum(a.h for a in atoms)
 
     def emit(x, y, page):
@@ -548,6 +558,9 @@ def tab_stops(line):
     stops = t.get('stops', []) if isinstance(t, dict) else t
     out = sorted((float(s.get('pos', 0)), str(s.get('type', 'left')).lower(), s.get('leader') or 'none')
                  for s in stops if isinstance(s, dict))
+    if isinstance(t, dict) and t.get('auto_left') and line.get('indent', 0) < 0:
+        out.append((-line['indent'] * PT, 'left', 'none'))
+        out.sort()
     if isinstance(t, dict) and t.get('auto_right'):
         out.append((line['dx'] - line['origin'] + line['avail'], 'right', 'none'))
     return out

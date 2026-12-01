@@ -3,98 +3,479 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>hwpx-docs: 한글 HWPX·HWP 문서를 만드는 Claude Code 플러그인</title>
-<meta name="description" content="Claude에게 말하면 한글에서 바로 열리는 HWPX와 HWP 문서를 만들고 읽고 고치고 검사합니다. 만들고 읽는 데는 한글 프로그램이 필요 없습니다.">
+<title>hwpx-docs v0.5.0 — HWPX·HWP 문서 자동화 플러그인</title>
+<meta name="description" content="Claude Code, Codex, Antigravity에서 한글 2024 호환 HWPX·HWP 문서를 코드모드(hd lookup · hd pipe)로 만들고 읽고 고칩니다. Python 표준 라이브러리 기반.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+(function () {
+  var flat = false;
+  try {
+    flat = new URLSearchParams(window.location.search).get('flat') === '1';
+  } catch (_) {}
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (flat) {
+    document.documentElement.classList.add('is-flat');
+  }
+  if (!flat && !reduced) {
+    document.documentElement.classList.add('js-motion');
+  }
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
-<header class="top"><b><img src="icon.svg" alt="" width="28" height="28">hwpx-docs</b><a href="https://github.com/BlackBuddle/hwpx-docs">GitHub 저장소</a></header>
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
-<div class="hero">
-  <div>
-    <p class="kicker">Claude Code 플러그인 · 버전 0.4.1</p>
-    <h1>한글에서 바로 열리는 HWPX와 HWP 문서를 Claude가 만들고 읽고 고칩니다</h1>
-    <p class="lead">공문, 보고서, 회의록, 신청서를 말로 시키면 HWPX나 HWP 파일이 나옵니다. 받은 .hwp와 .hwpx도 같은 명령으로 읽고 고칩니다. 문서를 만들고 읽는 데는 한글 프로그램 없이 Python 표준 라이브러리만 씁니다.</p>
-    <pre>/plugin marketplace add BlackBuddle/hwpx-docs
-/plugin install hwpx-docs@blackbuddle</pre>
-    <p class="note">Claude Code에서 두 줄을 입력하면 스킬 11개가 생깁니다.</p>
+<header class="top-bar">
+  <div class="wrap top-inner">
+    <a class="brand" href="#top">
+      <img src="icon.svg" alt="" width="28" height="28">
+      <span class="brand-name">hwpx-docs</span>
+      <span class="version-pill">v0.5.0</span>
+    </a>
+    <nav class="top-nav" aria-label="주요 메뉴">
+      <a href="#telemetry">실측 지표</a>
+      <a href="#capabilities">기능</a>
+      <a href="#examples">예제</a>
+      <a href="#workflow">사용법</a>
+      <a class="nav-ext" href="https://github.com/BlackBuddle/hwpx-docs" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
   </div>
-  <div class="stack" aria-hidden="true"><img src="img/meeting-minutes.png" alt="" width="794" height="1122"><img src="img/report-markdown.png" alt="" width="794" height="1123"><img src="img/gongmun-notice.png" alt="" width="794" height="1122"></div>
-</div>
+</header>
 
-<section>
-  <h2>할 수 있는 일</h2>
-  <div class="caps">
-    <div><h3>만들기</h3><p>JSON 스펙, Markdown, HTML로 문서를 만듭니다. 셀 병합과 셀별 선·채움이 있는 표, 그림, 도형, 수식, 한글 차트, 머리말·꼬리말, 각주를 씁니다.</p><span class="cmd">hd build · hd md · hd html</span></div>
-    <div><h3>읽기</h3><p>기존 HWPX나 HWP를 스펙(JSON)이나 텍스트·Markdown으로 꺼냅니다. 표는 Markdown 표로, 각주는 <code>[^n]</code>으로 바꿉니다.</p><span class="cmd">hd read · hd text</span></div>
-    <div><h3>고치기</h3><p>받은 양식에 칸 이름(성명, 연락처)이나 칸 번호로 값을 넣고 체크 상자를 표시합니다. 바꾼 뒤에는 구조와 줄 수, 남은 ○○ 같은 자리표시를 검사합니다.</p><span class="cmd">hd slots · hd edit · hd guard</span></div>
-    <div><h3>검사</h3><p>단어 중간 줄바꿈이나 양쪽 정렬로 벌어진 빈칸처럼 읽기 어려운 곳을 찾습니다. 주민등록번호·전화번호 같은 개인 정보는 한글 없이 가립니다.</p><span class="cmd">hd readability · hd secure --mask-private</span></div>
-    <div><h3>한글 없는 미리보기</h3><p>자체 렌더러가 표, 차트, 수식, 각주, 세로쓰기를 한글의 쪽 나눔 규칙대로 그리고 결과는 SVG·HTML로 어디서나 볼 수 있습니다. PNG는 Windows의 Edge로 만듭니다.</p><span class="cmd">hd preview</span></div>
-    <div><h3>가독성 프로필</h3><p>제목만 쪽 끝에 남은 곳이나 한 줄만 넘어간 곳을 고칩니다. "읽기 좋게"라고 하면 <code>readable</code> 프로필이 표와 캡션 같은 읽기 단위를 한 쪽에 모으고 긴 표는 머리 행을 반복합니다.</p><span class="cmd">hd pagefit check · hd pagefit fix</span></div>
-    <div><h3>공문 규칙</h3><p>공문 시작 스펙과 gongmun-style 스킬로 어투, 항목 기호, 날짜·금액 표기를 맞추고 기안문을 검사합니다.</p><span class="cmd">hd gongmun-check</span></div>
+<main id="main">
+  <section id="top" class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="kicker">3-Platform Plugin · v0.5.0 · Claude Code · Codex · Antigravity</p>
+        <h1>한글에서 바로 열리는 HWPX·HWP 문서를 코드모드로 만들고 고칩니다</h1>
+        <p class="lead">공문, 개조식 보고서, 회의록, 신청서를 말로 시키면 한글 2024 호환 HWPX와 HWP 파일이 나옵니다. Python 표준 라이브러리만으로 만들고 읽으며, v0.5.0 코드모드(<code>hd lookup</code> · <code>hd pipe</code>)로 참조 토큰과 실행 턴을 줄였습니다.</p>
+
+        <div class="install-box" aria-label="플랫폼별 설치 명령">
+          <div class="tablist-wrap">
+            <div class="tablist" role="tablist" aria-label="지원 플랫폼">
+              <button type="button" class="tab-btn" role="tab" id="tab-claude" aria-selected="true" aria-controls="panel-claude" data-tab="claude" tabindex="0">Claude Code</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-codex" aria-selected="false" aria-controls="panel-codex" data-tab="codex" tabindex="-1">Codex</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-antigravity" aria-selected="false" aria-controls="panel-antigravity" data-tab="antigravity" tabindex="-1">Antigravity</button>
+              <span class="tab-indicator" aria-hidden="true"></span>
+            </div>
+            <button type="button" class="copy-btn" id="copy-install-btn" aria-label="선택한 플랫폼 설치 명령 복사">복사</button>
+          </div>
+
+          <div class="tab-panels">
+            <div class="tab-panel" id="panel-claude" role="tabpanel" aria-labelledby="tab-claude">
+              <pre><code>/plugin marketplace add BlackBuddle/hwpx-docs
+/plugin install hwpx-docs@blackbuddle</code></pre>
+              <p class="install-note">스킬 11개 설치 · 선택 추가 플러그인: <code>hwpx-docs-forms</code>, <code>hwpx-docs-privacy</code></p>
+            </div>
+            <div class="tab-panel" id="panel-codex" role="tabpanel" aria-labelledby="tab-codex" hidden>
+              <pre><code>codex plugin marketplace add .
+codex plugin add hwpx-docs@blackbuddle</code></pre>
+              <p class="install-note">저장소 내려받은 뒤 실행 · 선택 추가: <code>hwpx-docs-forms@blackbuddle</code>, <code>hwpx-docs-privacy@blackbuddle</code></p>
+            </div>
+            <div class="tab-panel" id="panel-antigravity" role="tabpanel" aria-labelledby="tab-antigravity" hidden>
+              <pre><code>python tools/install_local.py --target antigravity
+# Codex 포함 미리보기: python tools/install_local.py --target all --dry-run</code></pre>
+              <p class="install-note"><code>~/.gemini/config/plugins</code> 아래 포터블 로컬 설치 (<code>config.json</code> 미수정)</p>
+            </div>
+          </div>
+          <p class="sr-status" id="copy-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="hero-deck-col">
+        <div class="deck-shell" role="region" aria-roledescription="문서 미리보기 덱" aria-label="한글 2024 렌더링 1쪽 예제 덱">
+          <div class="deck-stage" id="hero-deck" tabindex="0" aria-label="좌우 화살표 키 또는 클릭으로 앞쪽 문서 전환">
+            <button type="button" class="deck-card is-active" data-pos="0" data-index="0" aria-label="공문 안내문 1쪽 앞으로 가져오기">
+              <img src="img/gongmun-notice.png" alt="공문 안내문 1쪽" width="794" height="1123">
+            </button>
+            <button type="button" class="deck-card" data-pos="1" data-index="1" aria-label="개조식 보고서 1쪽 앞으로 가져오기">
+              <img src="img/report-markdown.png" alt="개조식 보고서 1쪽" width="794" height="1123">
+            </button>
+            <button type="button" class="deck-card" data-pos="2" data-index="2" aria-label="프로젝트 계획서 1쪽 앞으로 가져오기">
+              <img src="img/plan-workflow.png" alt="프로젝트 계획서 1쪽" width="794" height="1123">
+            </button>
+          </div>
+          <div class="deck-controls">
+            <div class="deck-meta">
+              <span class="deck-label" id="deck-current-label">공문 안내문</span>
+              <span class="deck-counter" id="deck-counter">1 / 3</span>
+            </div>
+            <div class="deck-actions">
+              <button type="button" class="deck-nav-btn" id="deck-prev" aria-label="이전 문서">이전</button>
+              <div class="deck-dots" role="group" aria-label="문서 선택">
+                <button type="button" class="deck-dot is-active" data-dot="0" aria-label="1번 문서: 공문 안내문" aria-pressed="true"></button>
+                <button type="button" class="deck-dot" data-dot="1" aria-label="2번 문서: 개조식 보고서" aria-pressed="false"></button>
+                <button type="button" class="deck-dot" data-dot="2" aria-label="3번 문서: 프로젝트 계획서" aria-pressed="false"></button>
+              </div>
+              <button type="button" class="deck-nav-btn" id="deck-next" aria-label="다음 문서">다음</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="telemetry" class="section" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2>실측 지표 · Code Mode</h2>
+        <p class="section-sub">v0.5.0 코드모드와 7개 예제 및 271개 한글 2024 회귀 시험 기준 실측치</p>
+      </div>
+
+      <div class="metrics-grid" id="metrics-grid">
+        <article class="metric-card" data-reveal>
+          <div class="metric-top">
+            <span class="metric-name"><code>hd lookup</code> 참조 토큰 절감</span>
+            <span class="metric-delta ok" data-count-to="-98.5" data-decimals="1" data-suffix="%">-98.5%</span>
+          </div>
+          <div class="metric-value">18,792 -> 279 tok</div>
+          <div class="bar-track" aria-hidden="true">
+            <div class="bar-fill is-ok" style="--fill-pct: 98.5%"></div>
+          </div>
+          <p class="metric-foot">공문 규칙 포함 조회 시 -96.9%</p>
+        </article>
+
+        <article class="metric-card" data-reveal>
+          <div class="metric-top">
+            <span class="metric-name">CLI 도구 호출 턴 (7개 예제)</span>
+            <span class="metric-delta ok" data-count-to="-61.1" data-decimals="1" data-suffix="%">-61.1%</span>
+          </div>
+          <div class="metric-value">18 -> 7 turns</div>
+          <div class="bar-track" aria-hidden="true">
+            <div class="bar-fill is-ok" style="--fill-pct: 61.1%"></div>
+          </div>
+          <p class="metric-foot"><code>hd pipe make/fill</code> 통합 실행 기준</p>
+        </article>
+
+        <article class="metric-card" data-reveal>
+          <div class="metric-top">
+            <span class="metric-name">빌드 + PNG 종단 속도 (6개 중앙값)</span>
+            <span class="metric-delta accent" data-count-to="2.36" data-decimals="2" data-suffix="x">2.36x</span>
+          </div>
+          <div class="metric-value">59.8 s -> 25.3 s (-57.7%)</div>
+          <div class="bar-track" aria-hidden="true">
+            <div class="bar-fill is-accent" style="--fill-pct: 57.7%"></div>
+          </div>
+          <p class="metric-foot">초기 cold Edge 기동 이상치 1건 제외</p>
+        </article>
+
+        <article class="metric-card" data-reveal>
+          <div class="metric-top">
+            <span class="metric-name">공문 Markdown 빌드 (<code>plan</code> + <code>report</code>)</span>
+            <span class="metric-delta accent" data-count-to="3.35" data-decimals="2" data-suffix="x">3.35x</span>
+          </div>
+          <div class="metric-value">6.37 s -> 1.90 s (-70.1%)</div>
+          <div class="bar-track" aria-hidden="true">
+            <div class="bar-fill is-accent" style="--fill-pct: 70.1%"></div>
+          </div>
+          <p class="metric-foot"><code>hd pipe make</code> + <code>gongmun</code> 프로필</p>
+        </article>
+
+        <article class="metric-card" data-reveal>
+          <div class="metric-top">
+            <span class="metric-name">SVG 빠른 미리보기 (<code>--no-png</code>)</span>
+            <span class="metric-delta ok" data-count-to="13.3" data-decimals="1" data-prefix="~" data-suffix="x">~13.3x</span>
+          </div>
+          <div class="metric-value">평균 0.75 s</div>
+          <div class="bar-track" aria-hidden="true">
+            <div class="bar-fill is-ok" style="--fill-pct: 92.5%"></div>
+          </div>
+          <p class="metric-foot">기존 Edge PNG 변환 경로 대비</p>
+        </article>
+
+        <article class="metric-card" data-reveal>
+          <div class="metric-top">
+            <span class="metric-name">한글 2024 코퍼스 회귀 안정성</span>
+            <span class="metric-delta ok" data-count-to="271" data-decimals="0" data-suffix=" / 271">271 / 271</span>
+          </div>
+          <div class="metric-value">100% 통과</div>
+          <div class="bar-track" aria-hidden="true">
+            <div class="bar-fill is-ok" style="--fill-pct: 100%"></div>
+          </div>
+          <p class="metric-foot"><code>hd selftest</code> 내장 271개 시험 시료</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="capabilities" class="section" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2>v0.5.0 새 기능과 핵심 역량</h2>
+        <p class="section-sub">모든 문서는 한글 2024 저장 규격(KS X 6101 · HWP 5.0)으로 검증한 공통 요소로 생성합니다</p>
+      </div>
+
+      <div class="caps-grid">
+        <article class="cap-card" data-reveal>
+          <div class="cap-head">
+            <h3>만들기 · 코드모드</h3>
+            <span class="tag-pill">v0.5.0</span>
+          </div>
+          <p>JSON 스펙, Markdown, HTML로 <code>.hwpx</code>와 <code>.hwp</code>를 만듭니다. <code>hd lookup</code>으로 필요한 스펙·규칙만 조회하고 <code>hd pipe make</code> 한 명령으로 빌드·쪽 맞춤·미리보기를 이어 실행합니다.</p>
+          <span class="cmd">hd lookup · hd pipe make · hd md · hd html</span>
+        </article>
+
+        <article class="cap-card" data-reveal>
+          <div class="cap-head">
+            <h3>읽기 · 추출</h3>
+          </div>
+          <p>기존 HWPX나 HWP를 JSON 스펙이나 텍스트·Markdown으로 꺼냅니다. 표는 Markdown 표로, 각주는 <code>[^n]</code> 형식으로 정리합니다.</p>
+          <span class="cmd">hd read · hd text</span>
+        </article>
+
+        <article class="cap-card" data-reveal>
+          <div class="cap-head">
+            <h3>고치기 · 양식 채우기</h3>
+          </div>
+          <p>받은 양식에 칸 이름(성명, 연락처)이나 칸 번호로 값을 넣고 체크 상자를 표시합니다. <code>hd pipe fill</code>은 값 입력 뒤 구조·줄 수·잔여 자리표시 검사까지 한 번에 수행합니다.</p>
+          <span class="cmd">hd slots · hd pipe fill · hd edit · hd guard</span>
+        </article>
+
+        <article class="cap-card" data-reveal>
+          <div class="cap-head">
+            <h3>기본 서식 자동 보정</h3>
+            <span class="tag-pill">RD01–RD17</span>
+          </div>
+          <p>끝 줄 자간 보정(<code>RD14</code>), 목록·글머리 내어쓰기 세로 정렬(<code>RD15</code>), 컨테이너 폭 초과 표 및 흐름 표 1 mm 왼쪽 여백 보정(<code>RD16</code>), 아래 테두리 겹침 보정(<code>RD17</code>)까지 자동 점검·보정합니다.</p>
+          <span class="cmd">hd readability · hd check</span>
+        </article>
+
+        <article class="cap-card" data-reveal>
+          <div class="cap-head">
+            <h3>공문 밀도형 쪽 맞춤</h3>
+            <span class="tag-pill">pagefit gongmun</span>
+          </div>
+          <p>제목과 표·캡션 읽기 단위를 묶는 <code>readable</code>과 더불어, 공문 전용 <code>gongmun</code> 프로필이 쪽의 20% 이상 표를 빈 공간 35 mm 이상 기준으로 균형 분할해 조밀한 문서를 유지합니다.</p>
+          <span class="cmd">hd pagefit check · hd pagefit fix --profile gongmun</span>
+        </article>
+
+        <article class="cap-card" data-reveal>
+          <div class="cap-head">
+            <h3>한글 없는 미리보기 · .hwp 패리티</h3>
+          </div>
+          <p>자체 렌더러가 표·차트·수식·각주·세로쓰기를 그립니다. <code>--no-png</code>로 평균 <code>0.75 s</code> 만에 SVG/HTML을 출력하며, 한글 없이 법령 별지 153종 <code>.hwp</code> 왕복 호환을 지원합니다.</p>
+          <span class="cmd">hd preview --no-png · hd hwp tohwpx · hd hwp fromhwpx</span>
+        </article>
+
+        <article class="cap-card cap-wide" data-reveal>
+          <div class="cap-head">
+            <h3>3플랫폼 설치 · 개인정보 보호</h3>
+            <span class="tag-pill">Add-ons</span>
+          </div>
+          <p>Claude Code, Codex, Antigravity를 모두 지원합니다. 관공서 양식 규칙 묶음(<code>hwpx-docs-forms</code>)과 로컬 Windows DPAPI 금고 기반 가명화 층(<code>hwpx-docs-privacy</code>)을 선택 설치할 수 있습니다.</p>
+          <span class="cmd">hwpx-docs-forms · hwpx-docs-privacy · hd secure --mask-private</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="examples" class="section" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2>예제 7종</h2>
+        <p class="section-sub">v0.5.0 자체 미리보기 렌더러(<code>hd preview</code>)로 그린 1쪽입니다. 카드를 선택하면 확대 미리보기와 원본 폴더 링크가 열립니다. (기관·인명·연락처는 모두 가상입니다.)</p>
+      </div>
+
+      <div class="gallery-grid">
+        <button type="button" class="example-card" data-example="gongmun-notice" data-title="공문 안내문" data-source="notice.json" data-desc="행정업무운영 편람 기준 공문 기안문·시행문 레이아웃과 L1–L8 항목 내어쓰기를 적용한 안내문 예제입니다." data-img="img/gongmun-notice.png" data-url="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/gongmun-notice">
+          <span class="sheet-frame"><img src="img/gongmun-notice.png" alt="공문 안내문 1쪽" width="794" height="1123" loading="lazy"></span>
+          <span class="example-meta">
+            <span class="example-title">공문 안내문</span>
+            <span class="example-file">notice.json</span>
+          </span>
+        </button>
+
+        <button type="button" class="example-card" data-example="report-markdown" data-title="개조식 보고서 (Markdown)" data-source="report.md" data-desc="Markdown 문서에 report-gongmun 프리셋과 RD14–RD17 서식 자동 보정을 적용해 만든 개조식 보고서입니다." data-img="img/report-markdown.png" data-url="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/report-markdown">
+          <span class="sheet-frame"><img src="img/report-markdown.png" alt="개조식 보고서 1쪽" width="794" height="1123" loading="lazy"></span>
+          <span class="example-meta">
+            <span class="example-title">개조식 보고서 (Markdown)</span>
+            <span class="example-file">report.md</span>
+          </span>
+        </button>
+
+        <button type="button" class="example-card" data-example="plan-workflow" data-title="프로젝트 계획서 (Markdown + pagefit)" data-source="plan.md" data-desc="참고자료 정리부터 결정 반영, Markdown 작성, pagefit 쪽 맞춤까지 실제 계획서 작성 워크플로를 담은 예제입니다." data-img="img/plan-workflow.png" data-url="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/plan-workflow">
+          <span class="sheet-frame"><img src="img/plan-workflow.png" alt="프로젝트 계획서 1쪽" width="794" height="1123" loading="lazy"></span>
+          <span class="example-meta">
+            <span class="example-title">프로젝트 계획서</span>
+            <span class="example-file">plan.md</span>
+          </span>
+        </button>
+
+        <button type="button" class="example-card" data-example="meeting-minutes" data-title="회의록" data-source="minutes.json" data-desc="다단·병합 표와 안건 목록을 JSON 스펙으로 구성한 회의록 예제입니다." data-img="img/meeting-minutes.png" data-url="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/meeting-minutes">
+          <span class="sheet-frame"><img src="img/meeting-minutes.png" alt="회의록 1쪽" width="794" height="1123" loading="lazy"></span>
+          <span class="example-meta">
+            <span class="example-title">회의록</span>
+            <span class="example-file">minutes.json</span>
+          </span>
+        </button>
+
+        <button type="button" class="example-card" data-example="application-form" data-title="신청서 (체크 상자)" data-source="form.json" data-desc="칸 이름·번호 채우기와 체크 상자 양식 개체, 서명란 구성을 포함한 신청서 예제입니다." data-img="img/application-form.png" data-url="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/application-form">
+          <span class="sheet-frame"><img src="img/application-form.png" alt="신청서 1쪽" width="794" height="1123" loading="lazy"></span>
+          <span class="example-meta">
+            <span class="example-title">신청서 (체크 상자)</span>
+            <span class="example-file">form.json</span>
+          </span>
+        </button>
+
+        <button type="button" class="example-card" data-example="chart-report" data-title="차트가 있는 보고" data-source="report.json" data-desc="한글 네이티브 차트 개체(막대·꺾은선·보조 축)와 데이터 표를 함께 배치한 보고서 예제입니다." data-img="img/chart-report.png" data-url="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/chart-report">
+          <span class="sheet-frame"><img src="img/chart-report.png" alt="차트가 있는 보고 1쪽" width="794" height="1123" loading="lazy"></span>
+          <span class="example-meta">
+            <span class="example-title">차트가 있는 보고</span>
+            <span class="example-file">report.json</span>
+          </span>
+        </button>
+
+        <button type="button" class="example-card" data-example="facility-checklist" data-title="표 중심 목록" data-source="list.json" data-desc="머리 행 반복, 셀별 테두리·채움, 세로 가운데 정렬을 적용한 점검표 예제입니다." data-img="img/facility-checklist.png" data-url="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/facility-checklist">
+          <span class="sheet-frame"><img src="img/facility-checklist.png" alt="표 중심 목록 1쪽" width="794" height="1123" loading="lazy"></span>
+          <span class="example-meta">
+            <span class="example-title">표 중심 목록</span>
+            <span class="example-file">list.json</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section id="workflow" class="section" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2>코드모드 사용 흐름</h2>
+        <p class="section-sub">긴 참조 문서를 통째로 읽지 않고 조회·생성·미리보기·채우기를 4단계로 처리합니다</p>
+      </div>
+
+      <ol class="workflow-list">
+        <li class="workflow-step" data-reveal>
+          <span class="step-num">01</span>
+          <div class="step-body">
+            <h3><code>hd lookup</code> — 필요한 규격만 조회</h3>
+            <p>전체 <code>spec.md</code>나 <code>rules.md</code>를 읽지 않고 테이블·공문·명령 도움말만 색인 조회해 참조 토큰을 98.5% 줄입니다.</p>
+            <pre><code>python lib/hd.py lookup spec table
+python lib/hd.py lookup gongmun</code></pre>
+          </div>
+        </li>
+
+        <li class="workflow-step" data-reveal>
+          <span class="step-num">02</span>
+          <div class="step-body">
+            <h3><code>hd pipe make</code> — 생성·쪽 맞춤·검사를 한 번에</h3>
+            <p>Markdown·HTML·JSON 스펙에서 문서를 만들고 <code>pagefit</code>과 가독성 검사를 한 명령으로 이어 실행합니다.</p>
+            <pre><code>python lib/hd.py pipe make plan.md plan.hwpx --profile gongmun</code></pre>
+          </div>
+        </li>
+
+        <li class="workflow-step" data-reveal>
+          <span class="step-num">03</span>
+          <div class="step-body">
+            <h3><code>hd preview --no-png</code> — SVG/HTML 고속 확인</h3>
+            <p>중간 수정 단계에서는 브라우저 PNG 렌더링을 건너뛰어 평균 0.75초 만에 쪽 배치와 표 흐름을 확인합니다.</p>
+            <pre><code>python lib/hd.py preview plan.hwpx pages/ --no-png</code></pre>
+          </div>
+        </li>
+
+        <li class="workflow-step" data-reveal>
+          <span class="step-num">04</span>
+          <div class="step-body">
+            <h3><code>hd pipe fill</code> — 양식 채우기 및 무결성 검증</h3>
+            <p>받은 <code>.hwpx</code>·<code>.hwp</code> 양식에 값을 채운 뒤 구조·줄 수·금지어 잔존 여부를 <code>guard</code>로 검증합니다.</p>
+            <pre><code>python lib/hd.py pipe fill form.hwpx filled.hwpx --values values.json</code></pre>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="requirements" class="section" data-reveal>
+    <div class="wrap">
+      <div class="section-head">
+        <h2>요구 사항</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>작업 범위</th>
+              <th>필요 환경</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>만들기, 읽기, 고치기, 검사(<code>RD01–RD17</code>), 쪽 맞추기, 미리보기(SVG·HTML)</td>
+              <td>Python 3.10 이상 (3.14 시험 완료). 운영체제·한글 설치 무관</td>
+            </tr>
+            <tr>
+              <td>미리보기 PNG 변환, 실제 글꼴 폭 기반 줄 수 계산</td>
+              <td>Windows, Microsoft Edge</td>
+            </tr>
+            <tr>
+              <td>한글 2024로 쪽 그리기, 한글 백엔드 HWP↔HWPX 변환, PDF 저장, 문서 암호</td>
+              <td>Windows, 한글 2024, pywin32</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="limits" class="section" data-reveal>
+    <div class="wrap two-col">
+      <div>
+        <h2>한계</h2>
+        <ul class="bullet-list">
+          <li><code>.hwp</code>는 글자 바꾸기(<code>hd edit</code>)만 원본 바이트를 보존합니다. 문단·행 확장과 새 <code>.hwp</code> 생성은 <code>.hwp → HWPX → .hwp</code> 경로를 타며, 미지원 개체는 <code>UNSUPPORTED</code>로 중단합니다. 문서 암호와 배포용 문서는 HWPX로 처리합니다.</li>
+          <li>자체 미리보기(<code>hd preview</code>)는 한글 2024 렌더링과 동일한 픽셀 이미지가 아니며 글자 효과·무늬 채움은 그리지 않습니다.</li>
+          <li><code>hd edit</code>는 글자만 치환하며 행이나 표를 늘리지 않습니다.</li>
+          <li><code>--mask-private</code>는 암호화가 아니며 정해진 형식만 가립니다. 일상 작업 보호용 추가 플러그인 <code>hwpx-docs-privacy</code>의 범위와 한계는 README를 따릅니다.</li>
+          <li>외부에서 받은 스펙으로 문서를 만들 때는 그림·OLE <code>src</code> 경로를 먼저 확인하십시오.</li>
+          <li>한글 기능 167항목 중 156항목을 지원합니다 (<a href="https://github.com/BlackBuddle/hwpx-docs/blob/main/docs/coverage.md" target="_blank" rel="noopener noreferrer">대응 범위</a>).</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>라이선스</h2>
+        <p>GNU AGPL-3.0-or-later, 저작권자 BlackBuddle. 고친 판을 배포하거나 네트워크 서비스로 제공하면 그 소스도 같은 라이선스로 공개해야 합니다. 이 프로그램은 보증 없이 제공합니다.</p>
+        <p class="note">한글, 한컴오피스는 (주)한글과컴퓨터의 상표 또는 등록 상표입니다. 이 프로젝트는 (주)한글과컴퓨터와 관계가 없습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="english" class="section" lang="en" data-reveal>
+    <div class="wrap">
+      <h2>In English</h2>
+      <p class="en-copy"><strong>hwpx-docs v0.5.0</strong> is a 3-platform plugin (Claude Code, Codex, Antigravity) that creates, reads, edits, and checks HWPX (OWPML, KS X 6101) and binary HWP 5.0 documents using the Python 3.10+ standard library on any OS. Version 0.5.0 introduces Code Mode (<code>hd lookup</code> reducing reference tokens by 98.5%, <code>hd pipe make/fill</code> cutting CLI turns across 7 examples by 61.1%, and <code>--no-png</code> SVG preview averaging 0.75 s), auto-layout rules RD01–RD17, the dense official-document <code>pagefit gongmun</code> profile, and 271/271 Hangul 2024 fixture regression stability. Hangul 2024 on Windows is required only for Hangul rendering, Hangul-backed conversion, and password encryption. License: AGPL-3.0-or-later.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span><a href="https://github.com/BlackBuddle/hwpx-docs" target="_blank" rel="noopener noreferrer">github.com/BlackBuddle/hwpx-docs</a></span>
+    <span class="footer-sep" aria-hidden="true">·</span>
+    <span>v0.5.0</span>
+    <span class="footer-sep" aria-hidden="true">·</span>
+    <span>AGPL-3.0-or-later</span>
   </div>
-</section>
+</footer>
 
-<section>
-  <h2>예제</h2>
-  <div class="gallery">
-    <figure><a href="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/gongmun-notice"><img src="img/gongmun-notice.png" alt="공문 안내문 1쪽" width="794" height="1122" loading="lazy"><figcaption>공문 안내문</figcaption></a></figure>
-    <figure><a href="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/report-markdown"><img src="img/report-markdown.png" alt="Markdown으로 만든 개조식 보고서 1쪽" width="794" height="1123" loading="lazy"><figcaption>개조식 보고서 (Markdown)</figcaption></a></figure>
-    <figure><a href="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/meeting-minutes"><img src="img/meeting-minutes.png" alt="회의록 1쪽" width="794" height="1122" loading="lazy"><figcaption>회의록</figcaption></a></figure>
-    <figure><a href="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/application-form"><img src="img/application-form.png" alt="체크 상자가 있는 신청서 1쪽" width="794" height="1122" loading="lazy"><figcaption>신청서 (체크 상자)</figcaption></a></figure>
-    <figure><a href="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/chart-report"><img src="img/chart-report.png" alt="차트가 있는 보고 1쪽" width="794" height="1122" loading="lazy"><figcaption>차트가 있는 보고</figcaption></a></figure>
-    <figure><a href="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/facility-checklist"><img src="img/facility-checklist.png" alt="표 중심 목록 1쪽" width="794" height="1122" loading="lazy"><figcaption>표 중심 목록</figcaption></a></figure>
+<dialog id="example-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 id="modal-title">예제 제목</h2>
+        <p id="modal-desc" class="modal-desc"></p>
+      </div>
+      <button type="button" class="modal-close" id="modal-close-btn" aria-label="미리보기 닫기">닫기</button>
+    </div>
+    <div class="modal-preview">
+      <img id="modal-img" src="img/gongmun-notice.png" alt="" width="794" height="1123">
+    </div>
+    <div class="modal-foot">
+      <code id="modal-source">notice.json</code>
+      <a id="modal-link" class="modal-ext" href="https://github.com/BlackBuddle/hwpx-docs/tree/main/examples/gongmun-notice" target="_blank" rel="noopener noreferrer">GitHub 예제 폴더 열기</a>
+    </div>
   </div>
-  <p class="note">한글 2024가 그린 1쪽입니다. 그림을 누르면 원본 스펙과 HWPX 파일이 있는 폴더로 갑니다. 기관, 사람, 연락처는 모두 가상입니다.</p>
-</section>
+</dialog>
 
-<section>
-  <h2>이렇게 씁니다</h2>
-  <ol class="steps">
-    <li>참고자료를 하나씩 건네고 계획서 초안을 부탁합니다. <q>이 자료를 바탕으로 다음 단계 계획서를 공문 형식으로 써 줘.</q></li>
-    <li>쓴 Markdown을 한글 문서로 바꿉니다. <q>이 계획서를 한글 문서로 만들어 줘.</q> <code>hd md plan.md plan.hwpx</code></li>
-    <li>쪽 넘김을 다듬습니다. <q>읽기 좋게 쪽을 맞춰 줘.</q> <code>hd pagefit fix plan.hwpx plan-fit.hwpx --profile readable</code></li>
-    <li>쪽마다 확인합니다. 한글이 없으면 <code>hd preview</code>로 쪽 그림을 봅니다.</li>
-  </ol>
-  <p class="note">전체 과정은 README의 <a href="https://github.com/BlackBuddle/hwpx-docs#사용-예-프로젝트-계획-문서-만들기">사용 예</a>에 있습니다.</p>
-</section>
-
-<section>
-  <h2>요구 사항</h2>
-  <table>
-    <tr><th>작업</th><th>필요한 것</th></tr>
-    <tr><td>만들기, 읽기, 고치기, 검사, 쪽 맞추기, 미리보기(SVG·HTML)</td><td>Python 3.10 이상. 운영체제와 한글 설치는 상관없습니다</td></tr>
-    <tr><td>미리보기 PNG, 실제 글꼴 폭으로 줄 수 계산</td><td>Windows, Microsoft Edge</td></tr>
-    <tr><td>한글로 쪽 그리기, HWP↔HWPX 변환, PDF 저장, 문서 암호</td><td>Windows, 한글 2024, pywin32</td></tr>
-  </table>
-</section>
-
-<section class="two">
-  <div>
-    <h2>한계</h2>
-    <ul>
-      <li>.hwp는 글자 바꾸기만 원본 바이트를 그대로 두고 고칩니다. 문단·행을 늘리거나 새로 만드는 일은 .hwp → HWPX → .hwp 길로 하고, 그 길은 양식 개체까지 쓰고, 시험한 파일에 나온 적 없는 개체나 값이 있을 때만 멈춥니다. 문서 암호와 배포용 문서는 HWPX로 합니다.</li>
-      <li>자체 미리보기는 한글이 그린 쪽과 같은 이미지가 아닙니다. 글자 효과와 무늬 채움은 그리지 않습니다.</li>
-      <li><code>edit</code>는 글자만 바꾸고 행이나 표를 늘리지 않습니다.</li>
-      <li>개인 정보 가리기는 암호화가 아니며 정해진 형식만 찾습니다.</li>
-      <li>남이 준 스펙으로 만들 때는 그림 경로(<code>src</code>)가 가리키는 파일을 먼저 확인하십시오.</li>
-      <li>한글 기능 167항목 가운데 156항목을 지원합니다(<a href="https://github.com/BlackBuddle/hwpx-docs/blob/main/docs/coverage.md">대응 범위</a>).</li>
-    </ul>
-  </div>
-  <div>
-    <h2>라이선스</h2>
-    <p>GNU AGPL-3.0-or-later, 저작권자 BlackBuddle. 고친 판을 배포하거나 네트워크 서비스로 제공하면 그 소스도 같은 라이선스로 공개해야 합니다. 이 프로그램은 보증 없이 제공합니다.</p>
-    <p class="note">한글, 한컴오피스는 (주)한글과컴퓨터의 상표 또는 등록 상표입니다. 이 프로젝트는 (주)한글과컴퓨터와 관계가 없습니다.</p>
-  </div>
-</section>
-
-<section lang="en">
-  <h2>In English</h2>
-  <p class="en">hwpx-docs is a Claude Code plugin that makes, reads, edits and checks HWPX documents (OWPML, KS X 6101) and HWP documents (the binary HWP 5.0 format) for Hancom Office Hangul, with the same commands for both. Making and reading need only the Python 3.10+ standard library on any OS. An own renderer previews pages without Hangul, and page-fit profiles keep headings, tables and captions together. Rendering in Hangul, conversion and passwords need Windows with Hangul 2024. License: AGPL-3.0-or-later.</p>
-</section>
-</div>
-<footer><div class="wrap"><a href="https://github.com/BlackBuddle/hwpx-docs">github.com/BlackBuddle/hwpx-docs</a> · 버전 0.4.1 · AGPL-3.0-or-later</div></footer>
+<script src="app.js" defer></script>
 </body>
 </html>

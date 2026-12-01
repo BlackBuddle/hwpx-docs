@@ -62,12 +62,20 @@ def main(event):
         return
     g = gates.Gate()
     if event == 'pre-tool':
+        if isinstance(ti, str):
+            ti = json.loads(ti)
+        low = tool.lower()
         res = None
-        if tool == 'Read':
-            res = g.pre_read(ti.get('file_path', ''))
-        elif tool in ('Bash', 'PowerShell', 'Monitor'):
-            res = g.pre_bash(ti.get('command', ''), data.get('cwd') or '.')
-        elif tool == 'Grep':
+        if low in ('read', 'read_file', 'view_file'):
+            res = g.pre_read(str(ti.get('file_path') or ti.get('path') or ti.get('Path') or ''))
+        elif low in ('bash', 'powershell', 'monitor', 'shell', 'shell_command', 'exec_command', 'run_command'):
+            cmd = ti.get('command') or ti.get('cmd') or ti.get('CommandLine') or ''
+            if isinstance(cmd, list):
+                cmd = ' '.join(str(x) for x in cmd)
+            res = g.pre_bash(str(cmd), data.get('cwd') or '.')
+        elif low in ('grep', 'grep_search'):
+            if 'path' not in ti and ('Path' in ti or 'SearchPath' in ti or 'directory' in ti):
+                ti = {**ti, 'path': ti.get('Path') or ti.get('SearchPath') or ti.get('directory') or '.'}
             res = g.pre_grep(ti)
         if res:
             decide(event, *res)

@@ -132,6 +132,8 @@ def _written(argv, before):
 
 
 PATHMAP = {}          # temporary copy -> the file the user named: a message that names the copy shows the original
+_RESOLVED = [False]   # True when write_resolver replaced tags in this call (even if argv has no .hwpx)
+RESOLVE_TEXT_INPUT = TEXT_INPUT + ('.htm',)
 
 
 class Filter:
@@ -156,12 +158,7 @@ class Filter:
         except Exception:                                                    # the list of written files could not be made: nothing is trusted
             named, near = [], []
             failed.append('list')
-        closed = (s.counts or s.docs) and not is_render(s.argv)
-
-        def close(p):
-            if closed:
-                s.vault.taint(p, cmd)                                        # closed to the Read gate (a render comes from a covered copy: open)
-                tainted.append(vaultmod.src_id(p))
+        to_close = []
         for p in named:
             try:
                 if docscan.sniff(p):
@@ -170,13 +167,21 @@ class Filter:
                 if done:
                     masked_files.append(vaultmod.src_id(p))
                 elif done is None:
-                    close(p)                                                 # a picture or another binary made from a real document (also when no text
+                    to_close.append(p)                                       # a picture or another binary made from a real document (also when no text
             except Exception:                                                # was found: a picture can be a seal or a photo)
                 failed.append(vaultmod.src_id(p))                            # a file that vanished or cannot be masked: closed, never left open
-                try:
-                    close(p)
-                except Exception:
-                    pass
+                to_close.append(p)
+        closed = bool(s.counts or s.docs or _RESOLVED[0]) and not is_render(s.argv)
+
+        def close(p):
+            if closed:
+                s.vault.taint(p, cmd)                                        # closed to the Read gate (a render comes from a covered copy: open)
+                tainted.append(vaultmod.src_id(p))
+        for p in to_close:
+            try:
+                close(p)
+            except Exception:
+                pass
         for p in near:                                                       # what appeared next to it (the pictures and text parts of `hd read`)
             try:                                                             # a neighbour is closed, not rewritten (another process may use it)
                 if not docscan.sniff(p):
@@ -192,6 +197,7 @@ def output_filter(argv):
     """Entry point 1: the filter of one call."""
     cleanup_stale()                                                          # a temporary folder of a command that died
     PATHMAP.clear()
+    _RESOLVED[0] = False
     s = Session(argv)
     for d in s.docs:
         s.learn(d)
@@ -320,7 +326,7 @@ def write_resolver(argv):
     cmd = argv[0] if argv else ''
     files = [a for a in argv if os.path.isfile(a)]
     render = is_render(argv) and any(docscan.sniff(a) for a in files)
-    texts = [a for a in files if a.lower().endswith(TEXT_INPUT) and os.path.getsize(a) < 8_000_000]
+    texts = [a for a in files if a.lower().endswith(RESOLVE_TEXT_INPUT) and os.path.getsize(a) < 8_000_000]
     if not render and not any(has_tag(a) for a in argv) and not texts:
         return noop
     for a in argv[1:]:                                                       # a tag in the name of a file or folder would put a real value into a name
@@ -383,6 +389,7 @@ def write_resolver(argv):
         out.append(os.path.dirname(os.path.abspath(originals[0])))                  # folder of the covered copy; use the folder of the original
     vault.save()
     if used:
+        _RESOLVED[0] = True
         vaultmod.audit('resolve', cmd=cmd, tags=dict(used))
 
     def cleanup():

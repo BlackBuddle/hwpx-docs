@@ -2,6 +2,7 @@
 import html
 import os
 import re
+import struct
 from .flow import render_pages
 from .svg import f3
 
@@ -71,14 +72,18 @@ def render_files(path, out_dir, dpi=96, png=True):
     open(hp, 'w', encoding='utf-8').write(doc)
     if not png:
         return []
-    from ..render import img, render
+    from ..render import render
+    wants = [round(p[0] / 25.4 * dpi) for p in pages]
     try:
-        pngs = render.html_pages(hp, out_dir, dpi * _SCALE[0])
-        want = round(w / 25.4 * dpi)
-        got = img.load(pngs[0])[0]
-        if abs(got - want) > 1:      # Windows.Data.Pdf sizes pages in DIPs that follow the display scaling (150 % -> 1.5 x too wide)
-            _SCALE[0] *= want / got
-            pngs = render.html_pages(hp, out_dir, dpi * _SCALE[0])
+        pngs = render.html_pages(hp, out_dir, dpi * _SCALE[0], target_widths=[round(x * _SCALE[0]) for x in wants])
+        if pngs:
+            want = wants[0]
+            with open(pngs[0], 'rb') as f:
+                head = f.read(24)
+            got = struct.unpack('>II', head[16:24])[0]
+            if abs(got - want) > 1:
+                _SCALE[0] *= want / got
+                pngs = render.html_pages(hp, out_dir, dpi * _SCALE[0], target_widths=[round(x * _SCALE[0]) for x in wants])
     except RuntimeError as e:
         print('NO PNG (%s)' % e)
         return []

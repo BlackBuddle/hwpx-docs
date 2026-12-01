@@ -4,10 +4,11 @@
 
 <h1>hwpx-docs</h1>
 
-<p>한컴오피스 한글에서 여는 HWPX와 HWP 문서를 만들고 읽고 고치고 검사하는 Claude Code 플러그인</p>
+<p>한컴오피스 한글에서 여는 HWPX와 HWP 문서를 만들고 읽고 고치고 검사하는 Claude Code · Codex · Antigravity 플러그인</p>
 
 <p>
 <a href="#한눈에-보기">한눈에 보기</a> ·
+<a href="#050의-새-기능">0.5.0 새 기능</a> ·
 <a href="#설치">설치</a> ·
 <a href="#추가-플러그인-개인정보-보호-hwpx-docs-privacy">개인정보 보호</a> ·
 <a href="#사용-예-프로젝트-계획-문서-만들기">사용 예</a> ·
@@ -18,40 +19,53 @@
 
 <p>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-a3301c" alt="License: AGPL-3.0"></a>
-<a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.4.1-a3301c" alt="Version 0.4.1"></a>
+<a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.5.0-a3301c" alt="Version 0.5.0"></a>
 <a href="https://github.com/BlackBuddle/hwpx-docs/stargazers"><img src="https://img.shields.io/github/stars/BlackBuddle/hwpx-docs?style=flat&amp;color=a3301c" alt="GitHub stars"></a>
 <a href="#요구-사항"><img src="https://img.shields.io/badge/python-3.10%2B-a3301c" alt="Python 3.10+"></a>
-<a href="#설치"><img src="https://img.shields.io/badge/Claude%20Code-plugin-a3301c" alt="Claude Code plugin"></a>
+<a href="#설치"><img src="https://img.shields.io/badge/Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity-plugin-a3301c" alt="Claude Code, Codex, Antigravity plugin"></a>
 <a href="https://www.threads.com/@kimkyuho_98"><img src="https://img.shields.io/badge/follow-%40kimkyuho__98-000000?logo=threads&amp;logoColor=white" alt="Threads @kimkyuho_98"></a>
 </p>
 
 </div>
 
-HWPX(공개 국가표준 OWPML, KS X 6101)와 HWP(HWP 5.0, 한글의 바이너리 형식)를 같은 명령으로 만들고 읽고 고칩니다. 문서를 만들고 읽는 데는 한글 프로그램 없이 Python 표준 라이브러리만 씁니다(버전 0.4.1).
+HWPX(공개 국가표준 OWPML, KS X 6101)와 HWP(HWP 5.0, 한글의 바이너리 형식)를 같은 명령으로 만들고 읽고 고칩니다. 문서를 만들고 읽는 데는 한글 프로그램 없이 Python 표준 라이브러리만 씁니다(버전 0.5.0).
 
 > 한글, 한컴오피스는 (주)한글과컴퓨터의 상표 또는 등록 상표입니다. 이 프로젝트는 (주)한글과컴퓨터와 관계가 없습니다.
 
 ## 한눈에 보기
 
-Claude Code에 설치하고 말로 시키면 이런 일을 합니다.
+Claude Code, Codex, Antigravity에 설치하고 말로 시키면 이런 일을 합니다.
 
 - **문서 만들기**: JSON 스펙, Markdown, HTML에서 .hwpx와 .hwp로. 표, 도형, 그림, 차트, 수식, 각주, 머리말·꼬리말, 공문 형식 지원
 - **고치기**: 받은 .hwpx와 .hwp를 읽어 글자만 바꾸거나 문단·행·칸을 늘려 다시 만들기
 - **양식 채우기**: 칸 이름이나 칸 번호로 값 넣기, 체크 상자 표시, 고친 뒤 양식이 그대로인지 전후 비교
 - **이미지로 받은 양식 다시 만들기**: 선과 격자를 mm 단위로 재서 같은 모양의 한글 양식으로
-- **미리보기**: 한글 프로그램 없이 쪽 그림 그리기
-- **쪽 맞춤**: 제목이 쪽 끝에 홀로 남거나 표가 어색하게 끊기는 곳을 찾아 고치기(`hd pagefit`)
+- **미리보기**: 한글 프로그램 없이 쪽 그림 그리기(`--no-png`로 중간 SVG만 빠르게 생성 가능)
+- **쪽 맞춤·자동 서식**: 제목이 쪽 끝에 홀로 남거나 표가 어색하게 끊기는 곳을 찾아 고치고(`hd pagefit`, `readable`·`gongmun` 프로필) 다단계 내어쓰기·표 폭·테두리 간격(`RD01`–`RD17`)을 자동 보정
+- **경량 코드모드**: `hd pipe`로 빌드·보정·미리보기를 한 번에 실행하고, `hd lookup`으로 필요한 스펙·규칙만 저토큰으로 조회
 - **.hwp 지원**: 한글 없이 .hwp(HWP 5.0) 읽기, 고치기, .hwpx와 서로 바꾸기, 스펙에서 새로 만들기
 - **추가 플러그인 둘**: 관공서 양식 규칙 묶음(`hwpx-docs-forms`), 문서 속 개인정보(규칙으로 찾은 값)를 가명 꼬리표로 바꿔 모델에게 보여 주는 개인정보 보호 층(`hwpx-docs-privacy`). 따로 설치
 
-## 0.4.0의 새 기능
+## 0.5.0의 새 기능
 
-- **.hwp를 한글 없이 읽고 씁니다.** 받은 .hwp를 .hwpx와 같은 명령으로 읽고 고치고 `hd hwp tohwpx`와 `hd hwp fromhwpx`로 .hwpx와 서로 바꾸고 스펙에서 .hwp를 새로 만듭니다(`hd hwp build`). 법령 별지 서식 153개를 한글 2024와 견준 숫자와 한글과 다른 점은 [.hwp 지원](#hwp-지원-한글-없이) 절에 그대로 적었습니다.
-- **표는 글자처럼 취급이 기본입니다.** `inline`을 적지 않은 표는 글자처럼 취급하는 표(`treatAsChar`)로 쓰고 그림과 도형과 같은 기본값입니다. 위치를 정한 표, 머리 행을 반복하는 표, 쪽 높이에 가까운 표는 한글이 쪽 사이에서 나눌 수 있게 자동으로 흐르는 표가 됩니다. `"inline": false`와 `"inline": true`로 직접 정할 수 있습니다(규칙 TB11).
-- **양식 추가 플러그인 `hwpx-docs-forms`.** 법령 별지 서식 153개에서 잰 규칙(쪽 크기, 여백, 글꼴, 이름 칸 음영, 선 굵기, 접수 칸·서명란 같은 부품)으로 새 양식을 만듭니다.
-- **개인정보 보호 추가 플러그인 `hwpx-docs-privacy`.** 문서 속 주민등록번호, 전화번호, 주소, 계좌, 이름이 모델에게 가면 안 되는 상황을 위한 층입니다. 모델은 `⟪성명1⟫` 같은 꼬리표만 보고 진짜 값은 이 PC의 금고에만 있다가 문서를 쓸 때 돌아옵니다. 하는 일과 한계는 [아래 절](#추가-플러그인-개인정보-보호-hwpx-docs-privacy)에 자세히 적었습니다.
-- **남이 준 파일을 더 조심스럽게 엽니다.** 압축을 푼 크기에 상한을 두고 구조가 망가진 복합 파일은 읽다 멈추지 않고 거부합니다. 한글로 여는 일은 스크립트를 비운 사본으로 하고 `--backend auto`는 미리보기를 쓰며 한글은 `--backend hangul`을 줄 때만 씁니다.
-- **고친 곳.** .hwp의 변경 추적, 연결 그림, 쪽 연출 소리, 열 정의 문단, 점선·파선 번호, 빈 표 행의 높이를 한글이 저장한 모양에 맞췄습니다.
+- **3플랫폼 단일 저장소 지원**: Claude Code(`.claude-plugin/`) 100% 호환을 유지하면서 Codex(`.codex-plugin/`, `.agents/plugins/marketplace.json`, [`codex-hooks.json`](addons/hwpx-docs-privacy/hooks/codex-hooks.json))와 Antigravity(`plugin.json`, [`tools/install_local.py`](tools/install_local.py), [`agy_hook.py`](addons/hwpx-docs-privacy/scripts/agy_hook.py)) 지원을 추가했습니다.
+- **경량 코드모드 (`hd pipe`, `hd lookup`)**:
+  - `hd pipe make|fill|run`: 빌드·가독성 자동 보정(`--pagefit`)·미리보기(`--preview`, `--no-png`)를 단일 턴 파이프라인으로 처리합니다(`hwpx-docs-privacy` 격리 태그 치환과 fail-closed 연동을 유지합니다).
+  - `hd lookup spec|rule|gongmun|cmd <query>`: 전체 문서(`docs/spec.md`+`docs/rules.md` `18,792 tok`) 대신 필요한 규칙·키만 검색해 `279 tok`(**-98.5%**)으로 줄이고, 공문 참고문서를 포함해도 `26,507 → 812 tok`(**-96.9%**)으로 줄입니다.
+- **실행 속도 개선**:
+  - `registry.py` 패키지 탐색·핸들러 캐싱으로 `hd md`를 **6.46배** 단축(`1,358 ms → 210 ms`)하고, `render.py`·`output.py`의 Edge 단일 실행 통합·WinRT PNG 단일 호출·IHDR 24바이트 검증으로 PNG 미리보기를 **2.06배** 단축했으며 `privacy` 탐지기 지연 로딩을 적용했습니다.
+  - 기존 공식 예제 7종 일괄 빌드+PNG 비교 실측에서 이상치를 제외한 6종 합계가 `59.8초 → 25.3초`(**2.36배 단축**, -57.7%), 공문 마크다운 빌드 단독 **3.35배** 단축, `--no-png` 중간 SVG 검수는 평균 `0.75초/건`을 기록했습니다.
+- **기본 서식 자동 보정 확장 (`RD01`–`RD17`)**:
+  - `RD15`: 다단계 기호·번호(`□ → ○ → - → ·`, `1. → 가. → 1)`)에 자동 내어쓰기 세로 줄맞춤(`hang`/`hang_under` 및 `core/read.py`·`preview/layout.py`의 `auto_left` 탭 보정; `"hang": false`로 해제 가능)을 적용합니다.
+  - `RD16`: 컨테이너 폭을 초과하는 표를 비례 축소하고 흐르는 표의 좌우 여백을 `0 mm`로 정렬합니다.
+  - `RD17`: 제목 등의 하단 테두리(`border.bottom`)가 다음 문단 글자와 붙지 않도록 `border_offset[3]=0`, `after → 0` 적용 뒤 다음 블록 위 여백(`5.5 pt+`)으로 이관하며, `pagefit` 8단계에서 테두리 문단 간격이 다시 늘어나지 않게 차단합니다.
+  - `RD10` 3행 이상 표 자동 머리행 반복(세로 키-값 표 제외), `RD08` 표·그림 도입부 `keep_next`(2줄 이하 또는 명시적 도입구 3줄 이하), `RD02` 본문 `condense: 15`/좁은 셀 `align: 'left'`, `pipe make` 기본 `widow: true` 및 2쪽 이상 하단 가운데 쪽번호 자동 삽입을 포함합니다.
+- **공문 밀도형 `gongmun` 프로필 및 공백 관리**:
+  - `pagefit` `gongmun` 프로필([`pagefit/profiles/gongmun.json`](lib/hwpx_docs/pagefit/profiles/gongmun.json))을 추가했습니다. 중간 쪽 `>= 85%` 채움을 유지하며 앞 쪽이 `>= 35 mm` 빌 때 20% 이상 크기 표를 행 경계로 나누고 머리행을 반복(`min_rows: 2`)하며, `hold_whole()` 1차 선행 및 분할 균형 보정을 수행합니다.
+  - `hd pipe make`에서 공문 마크다운 프리셋(`report-gongmun` 등)은 `gongmun` 프로필을 자동 적용하며(`--pagefit none`으로 해제), 모든 `pipe make` 빌드에서 중간 쪽 `<85%` 시 `PAGEFIT WARN` 경고를 출력합니다.
+- **안정성·예제·소개 페이지**: `hwpcom.py`에서 Windows 11 IME 오버레이 창(`UAC_InputIndicatorOverlayWnd`)을 무시하도록 보완했고, `examples/` 7종을 0.5.0 기준으로 재생성했으며, [`site/`](site/) 엔지니어링 다크 모션 소개 페이지를 전면 개편했습니다.
+
+> .hwp(HWP 5.0) 지원 및 법령 별지 서식 153개 대조 결과는 [.hwp 지원](#hwp-지원-한글-없이)과 [0.4.0 변경 내역](#040에서-바뀐-점)에서 확인할 수 있습니다.
 
 ## 기능 자세히
 
@@ -64,12 +78,13 @@ Claude Code에 설치하고 말로 시키면 이런 일을 합니다.
 - 표 칸의 글은 위아래 가운데에 둡니다. 여러 행에 걸친 칸은 걸친 높이의 가운데에 오고 CSS `height`와 `vertical-align`을 따릅니다. 칸 글은 기본이 양쪽 정렬이고 한 줄짜리 칸은 왼쪽에 남습니다.
 - 이미지로 받은 양식을 다시 만드는 절차를 담았습니다. 선과 격자를 mm 단위로 재고 확인 목록을 쓰고 렌더링한 쪽을 겹쳐 비교합니다.
 - 한글 없이 쪽 그림을 그립니다(자체 렌더러). 표, 도형, 그림, 차트, 수식, 각주, 세로쓰기, 다단, 어울림 배치, 한글의 쪽 나눔 규칙을 따릅니다.
-- 쪽 모양새를 점검하고 고칩니다(`hd pagefit`). 기본은 제목이 쪽 끝에 홀로 남거나 한 줄만 넘어가는 것 같은 최소한만 고칩니다. "읽기 좋게"라고 요청하면 `readable` 프로필로 읽다가 앞쪽을 다시 넘겨야 하는 곳을 없애고 쪽은 꽉 차게 맞춥니다.
+- 쪽 모양새를 점검하고 고칩니다(`hd pagefit`). 기본(`minimal`)은 제목이 쪽 끝에 홀로 남거나 한 줄만 넘어가는 것 같은 최소한만 고칩니다. "읽기 좋게"라고 요청하면 `readable` 프로필로, 공문·보고서처럼 중간 쪽 채움 85% 이상을 유지하며 큰 표를 행 경계로 나누려면 `gongmun` 프로필로 읽다가 앞쪽을 다시 넘겨야 하는 곳을 없애고 쪽은 꽉 차게 맞춥니다.
+- 한 번에 묶어 실행(`hd pipe make|fill|run`)과 저토큰 부분 조회(`hd lookup spec|rule|gongmun|cmd`)를 지원합니다. `hd pipe make`는 공문 마크다운 프리셋에 `gongmun` 프로필을 자동 적용하고, 2쪽 이상 문서에는 하단 가운데 쪽번호를 자동으로 넣습니다.
 - 문서 암호와 배포용 문서는 한글로 넣습니다. 주민등록번호·전화번호·이메일·카드 번호 가리기는 한글 없이 합니다(`hd secure`).
 - HWP와 HWPX를 서로 바꾸고 PDF로 저장합니다(`hd convert`, 한글 필요). 한글 없이는 `hd hwp tohwpx`, `hd hwp fromhwpx`로 바꿉니다.
 - 받은 .hwp(HWP 5.0)도 .hwpx와 같은 명령으로 한글 없이 다룹니다. 글자만 바로 고쳐 나머지 바이트는 그대로 둡니다(`hd edit`). 칸 이름·칸 번호·누름틀로 값을 넣고 고친 뒤 양식이 그대로인지 전후 파일을 비교하며(`hd guard`), .hwp를 쪽 그림으로 그려 전후 쪽을 나란히 봅니다(`hd preview`, `hd hwp compare`). 쪽 맞춤, 가독성 점검, 개인 정보 가리기, 새 문서 만들기는 .hwp → HWPX → 명령 → .hwp 길로 같은 명령이 처리합니다([HWPX와 HWP 대조표](docs/hwp-parity.md)).
 - 공문은 시작 스펙과 공문 문장 규칙(gongmun-style 스킬)으로 씁니다.
-- 가독성을 점검합니다(RD01~RD14). 단어 중간 줄바꿈, 양쪽 정렬로 벌어진 빈칸, 선에 붙은 셀 글자, 끝 줄에 단어 몇 개만 남는 문단 같은 문제를 찾습니다. 끝 줄이 글줄 폭의 30 % 미만이거나 2어절 이하(60 % 미만)인 문단(RD14)은 문단 자간을 1 %씩 바꿔 고칩니다. 먼저 -8 %까지 줄여 한 줄을 없애고 안 되면 +4 %까지 늘려 같은 줄 수로 끝 줄을 채웁니다. 새 문서(Markdown)만 고치고 이미 있는 문서와 HTML은 알려만 줍니다.
+- 가독성을 점검하고 기본 서식을 자동 보정합니다(RD01~RD17). 단어 중간 줄바꿈, 양쪽 정렬로 벌어진 빈칸(`RD02` 본문 `condense: 15`·좁은 셀 왼쪽 정렬), 선에 붙은 셀 글자, 표·그림 도입부 `keep_next`(`RD08`), 3행 이상 표 자동 머리행 반복(`RD10`), 다단계 기호·번호 자동 내어쓰기 세로 줄맞춤(`RD15`), 컨테이너 초과 표 비례 축소 및 흐름 표 좌우 여백 `0 mm` 정렬(`RD16`), 하단 테두리와 다음 문단 간격 분리(`RD17`), 끝 줄에 단어 몇 개만 남는 문단(`RD14`, 문단 자간 -8 %~+4 %)을 찾고 고칩니다. 새 문서(Markdown, `pipe make`)는 고치고 이미 있는 문서와 HTML은 `readability`에서 알려만 줍니다.
 
 양식마다 따로 짠 코드는 없습니다. 모든 문서는 같은 기본 요소(쪽, 문단, 런, 표, 도형, 그림)로 만들고 기본 요소마다 쓰는 XML은 한글 2024가 저장한 파일에서 확인했습니다.
 
@@ -85,9 +100,11 @@ Claude Code에 설치하고 말로 시키면 이런 일을 합니다.
 | <img src="examples/application-form/page1.png" width="260"> | <img src="examples/chart-report/page1.png" width="260"> | <img src="examples/facility-checklist/page1.png" width="260"> |
 | [form.json](examples/application-form/form.json) | [report.json](examples/chart-report/report.json) | [list.json](examples/facility-checklist/list.json) |
 
-예제의 기관, 사람, 연락처는 모두 가상입니다. 그림은 한글 2024가 렌더링한 1쪽이며 폴더마다 원본, `.hwpx`, 1쪽 PNG가 있습니다.
+예제의 기관, 사람, 연락처는 모두 가상이며, 공식 예제 7종([plan-workflow](examples/plan-workflow) 포함)을 0.5.0 기준으로 다시 만들었습니다. 위 표의 그림은 v0.5.0 자체 미리보기 렌더러(`hd preview`)로 그린 1쪽이며 폴더마다 원본, `.hwpx`, 1쪽 PNG가 있습니다.
 
 ## 설치
+
+### Claude Code
 
 Claude Code에서 다음을 입력합니다.
 
@@ -106,6 +123,28 @@ Claude Code에서 다음을 입력합니다.
 ```
 
 터미널에서는 `claude plugin install hwpx-docs-forms@blackbuddle`, `claude plugin install hwpx-docs-privacy@blackbuddle`입니다. 추가 플러그인마다 스킬이 하나씩 있습니다(`hwpx-forms`, `hwpx-privacy`).
+
+### Codex
+
+저장소를 내려받은 뒤 로컬 마켓플레이스를 등록하고 본체를 설치합니다. 추가 플러그인은 선택입니다.
+
+```
+codex plugin marketplace add .
+codex plugin add hwpx-docs@blackbuddle
+# 선택 추가 플러그인:
+codex plugin add hwpx-docs-forms@blackbuddle
+codex plugin add hwpx-docs-privacy@blackbuddle
+```
+
+### Antigravity
+
+포터블 로컬 설치 스크립트로 `~/.gemini/config/plugins` 아래에 독립 복사본을 설치할 수 있습니다(`config.json`은 건드리지 않습니다). 개인정보 보호 플러그인(`hwpx-docs-privacy`)은 기본 비활성(`"disabled": true`)으로 배포됩니다.
+
+```
+python tools/install_local.py --target antigravity
+# Codex까지 함께 설치할 때(--dry-run으로 미리 확인 가능):
+python tools/install_local.py --target all --dry-run
+```
 
 | 스킬 | 하는 일 |
 |---|---|
@@ -179,6 +218,25 @@ python lib/hd.py build examples/meeting-minutes/minutes.json minutes.hwp
 
 `python lib/hd.py help`는 명령 전체를 보여 줍니다. `values.json`에는 칸 이름이나 `slots`가 보여 준 칸 번호를 씁니다(예: `{"성명": "가람", "t1.r3c2": "000-0000-0000"}`). 없는 칸 이름이 있으면 `UNMATCHED`를 알리고 파일을 쓰지 않습니다.
 
+### 경량 코드모드 (`pipe` · `lookup`)
+
+한 번의 호출로 만들기·채우기·쪽 맞춤·미리보기를 묶어 실행하거나 전체 문서 대신 필요한 규칙·키만 골라 볼 때는 `pipe`와 `lookup`을 씁니다.
+
+```
+python lib/hd.py lookup spec "border"
+python lib/hd.py lookup rule "H27"
+python lib/hd.py lookup gongmun "붙임"
+python lib/hd.py lookup cmd pipe
+python lib/hd.py pipe make examples/report-markdown/report.md report.hwpx --pagefit gongmun --preview pages/
+python lib/hd.py pipe make examples/report-markdown/report.md report.hwpx --preview pages/ --no-png
+python lib/hd.py pipe fill form.hwpx filled.hwpx --values values.json --preview pages/
+python lib/hd.py pipe run steps.json
+```
+
+- `hd pipe make|fill|run`: 만들기·채우기·쪽 맞춤과 검사·미리보기를 단일 턴 파이프라인으로 이어 실행합니다(`hwpx-docs-privacy` 격리 태그 치환과 fail-closed 연동을 유지하며, `pipe make`는 공문 마크다운 프리셋에 `gongmun` 프로필을 자동 적용하고 `--pagefit none`으로 해제할 수 있습니다. `hd lookup cmd pipe`로 옵션 전체를 확인합니다).
+- `hd lookup spec|rule|gongmun|cmd <검색어>`: 긴 전체 문서(`docs/spec.md`, `docs/rules.md`, 공문 참고문서 등)를 통째로 읽지 않고 필요한 항목만 골라 봅니다.
+- `hd preview ... --no-png` / `hd pipe ... --no-png`: 중간 확인 단계에서 PNG 변환 없이 SVG/HTML만 빠르게 만듭니다.
+
 스펙 형식은 [docs/spec.md](docs/spec.md)에 있습니다. 같은 모양을 여러 번 쓸 때는 `styles`에 이름을 붙이고 문단·셀·런에서 `"class": "이름"`으로 가져다 쓰고 한글의 스타일 목록에 들어가는 스타일은 `named_styles`로 만듭니다. 0.3.0에서 늘어난 스펙 키(바탕쪽 `master_pages`, 세로쓰기 `text_direction`, 첫 글자 장식 `dropcap` 등)는 spec.md의 "More keys of the feature packages" 절에 키마다 값과 예시 한 줄로 정리했습니다.
 
 ## 사용 예: 프로젝트 계획 문서 만들기
@@ -226,7 +284,8 @@ Markdown 변환은 프리셋(JSON 데이터)에서 글꼴, 크기, 간격, 상�
 |---|---|
 | `minimal` (기본) | 제목을 다음 문단과 함께 두고 쪽 끝·쪽 처음에 한 줄만 남지 않게 합니다. 거의 빈 쪽 뒤의 강제 쪽 나눔을 풀고 짧은 마지막 쪽을 끌어올리고 남는 공간은 문단 간격으로 채웁니다 |
 | `readable` | 위에 더해 "읽기 단위"가 쪽을 넘어 끊기지 않게 합니다. 제목과 첫 내용, 항목과 하위 항목, 표와 캡션·소개 문장·주석, 그림과 캡션, 요약 상자, 붙임 목록, 마지막 문단과 "끝."·결문이 한 단위입니다. 쪽보다 긴 표는 행 사이에서만 나누고 머리 행을 반복하며 앞뒤 조각을 3행 이상으로 맞춥니다. 쪽의 1/3 이상인 표를 통째로 넘기면 앞 쪽이 40 mm 넘게 빌 때는 그 표만 행 사이에서 나눕니다. 통째로 두는 표는 문단과 같은 쪽에 묶어(`hold`) 뒤의 제목과 글이 표 앞으로 올라오지 않게 하고 머리 행이 없는 긴 표는 머리 행처럼 보이는 첫 행을 반복합니다. 각주가 다음 쪽으로 이어지면 그 문단을 다음 쪽에서 시작하고 표를 가리키는 문장이 다른 쪽에 있으면 알립니다 |
-| 직접 만든 파일 | `--profile 내것.json`. `"extends": "readable"`로 시작해 바꿀 값만 씁니다. 형식은 [pagefit/rules.md](lib/hwpx_docs/pagefit/rules.md)의 PF22에 있고 `hd pagefit profiles readable`이 전체 값을 보여 줍니다 |
+| `gongmun` | `readable`을 바탕으로 한국 공문·보고서 밀도에 맞춘 프로필입니다. 중간 쪽 채움 85% 이상(`fill: 85`)을 유지하며 앞 쪽이 35 mm 이상 빌 때 20% 이상 크기 표를 행 경계로 나누고 머리 행을 반복(`min_rows: 2`)하며 `hold_whole()` 1차 선행 및 분할 균형 보정을 수행합니다. `hd pipe make`에서 공문 마크다운 프리셋(`report-gongmun` 등)에 자동 적용되며(`--pagefit none`으로 해제), 중간 쪽이 85% 미만이면 `PAGEFIT WARN` 경고를 출력합니다 |
+| 직접 만든 파일 | `--profile 내것.json`. `"extends": "readable"` 또는 `"extends": "gongmun"`으로 시작해 바꿀 값만 씁니다. 형식은 [pagefit/rules.md](lib/hwpx_docs/pagefit/rules.md)의 PF22에 있고 `hd pagefit profiles gongmun`이 전체 값을 보여 줍니다 |
 
 쪽 배치는 자체 렌더러의 줄 높이와 한글에서 잰 쪽 나눔 규칙으로 계산합니다. 실제 계획 문서 7개(각주 11개씩)에 `readable`을 적용해 한글로 열어 보니 쪽 수가 모두 계산과 같았고 제목만 쪽 끝에 남은 곳이 8곳에서 0곳으로, 100 mm 넘게 빈 쪽이 3쪽에서 1쪽으로 줄었습니다. 표가 뒤로 밀려 읽는 순서가 바뀐 곳은 한 문서에서 11곳에서 0곳이 됐습니다. 한글이 설치돼 있으면 고친 파일을 한글로 한 번 열어 확인하는 것이 좋습니다.
 
@@ -439,9 +498,22 @@ C11 보안은 0.2.0의 5개에 "보호된 파일 읽기"가 더해져 6개 항�
 
 ## 시험
 
-`python lib/hd.py selftest`는 패키지마다(core, text, table, objects, page, edit, extract, chart, convert, fields, gongmun, objects2, pagefit, pagex, preview, render, secure, textstyle, check) 자체 시험을 돌린 뒤 한글 2024로 만든 시험 파일 271개(`tests/fixtures`)를 읽고 다시 만들어 두 스펙이 같은지 확인합니다. 한글 프로그램은 필요 없습니다. 시험이 만든 임시 폴더는 끝날 때 지워지고 지워졌는지도 시험합니다.
+`python lib/hd.py selftest`는 패키지마다(core, text, objects, render, check, tmpdir, docs, security, chart, convert, edit, extract, fields, gongmun, hwp5, lookup, objects2, page, pagefit, pagex, pipe, preview, secure, table, textstyle) 자체 시험을 돌린 뒤 한글 2024로 만든 시험 파일 271개(`tests/fixtures`)를 읽고 다시 만들어 두 스펙이 같은지 확인합니다. 한글 프로그램은 필요 없습니다. 시험이 만든 임시 폴더는 끝날 때 지워지고 지워졌는지도 시험합니다.
 
 `python lib/hd.py textstyle scan --repo`는 저장소의 모든 파일(파일 이름, 본문, HWPX 압축 안의 모든 항목, PNG 메타데이터)에서 계정 이름, 사용자 폴더 경로, 이메일 주소를 찾습니다. 예외는 [privacy.py](lib/hwpx_docs/textstyle/privacy.py)의 `ALLOWED`에 이유와 함께 적은 것과 `example.com` 같은 가상 주소뿐입니다.
+
+## 0.5.0에서 바뀐 점
+
+- **3플랫폼 단일 저장소 지원**: Claude Code(`.claude-plugin/`) 호환을 그대로 유지하면서 Codex(`.codex-plugin/`, `.agents/plugins/marketplace.json`, [`codex-hooks.json`](addons/hwpx-docs-privacy/hooks/codex-hooks.json))와 Antigravity(`plugin.json`, [`tools/install_local.py`](tools/install_local.py), [`agy_hook.py`](addons/hwpx-docs-privacy/scripts/agy_hook.py)) 지원을 추가했습니다.
+- **경량 코드모드 (`hd pipe`, `hd lookup`)**: `hd pipe make|fill|run`으로 만들기·채우기·쪽 맞춤(`--pagefit`)·미리보기(`--preview`, `--no-png`)를 단일 턴 파이프라인으로 처리하며 `hwpx-docs-privacy` 격리 태그 치환과 fail-closed 연동을 유지합니다. `hd lookup spec|rule|gongmun|cmd <query>`는 전체 문서(`spec.md`+`rules.md` `18,792 tok`) 대신 필요한 규칙·키만 검색해 `279 tok`(-98.5%)으로, 공문 참고문서를 포함해도 `26,507 → 812 tok`(-96.9%)로 줄입니다.
+- **실행 속도 개선**: `registry.py` 패키지 탐색·핸들러 캐싱으로 `hd md`를 6.46배(`1,358 ms → 210 ms`), `render.py`·`output.py`의 Edge 단일 실행 통합·WinRT PNG 단일 호출·IHDR 24바이트 검증으로 PNG 미리보기를 2.06배 단축했고, `privacy` 탐지기 지연 로딩을 적용했습니다. 기존 공식 예제 7종 일괄 빌드+PNG 비교 실측에서 이상치 제외 6종 합계가 `59.8초 → 25.3초`(2.36배 단축, -57.7%), 공문 마크다운 빌드 단독 3.35배 단축, `--no-png` 중간 SVG 검수는 평균 `0.75초/건`으로 단축됐습니다.
+- **기본 서식 자동 보정 확장 (`RD01`–`RD17`)**:
+  - `RD15`: 다단계 기호·번호(`□ → ○ → - → ·`, `1. → 가. → 1)`) 자동 내어쓰기 세로 줄맞춤(`hang`/`hang_under` 및 `core/read.py`·`preview/layout.py` `auto_left` 탭 보정; `"hang": false`로 해제 가능).
+  - `RD16`: 컨테이너 폭 초과 표 비례 축소 및 흐르는 표 좌우 여백 `0 mm` 정렬.
+  - `RD17`: 하단 테두리(`border.bottom`)가 다음 문단 글자와 붙지 않도록 `border_offset[3]=0`, `after → 0` 적용 뒤 다음 블록 위 여백(`5.5 pt+`)으로 이관하며, `pagefit` 8단계의 테두리 문단 간격 재팽창을 차단합니다.
+  - `RD10` 3행 이상 표 자동 머리행 반복(세로 키-값 표 제외), `RD08` 표·그림 도입부 `keep_next`(2줄 이하 또는 명시적 도입구 3줄 이하), `RD02` 본문 `condense: 15`/좁은 셀 `align: 'left'`, `pipe make` 기본 `widow: true` 및 2쪽 이상 하단 가운데 쪽번호 자동 삽입을 추가했습니다.
+- **공문 밀도형 `gongmun` 프로필 및 공백 관리**: [`pagefit/profiles/gongmun.json`](lib/hwpx_docs/pagefit/profiles/gongmun.json)을 추가해 중간 쪽 채움 85% 이상을 유지하며 앞 쪽이 `>= 35 mm` 빌 때 20% 이상 크기 표를 행 경계로 나누고 머리행을 반복(`min_rows: 2`)합니다(`hold_whole()` 1차 선행 및 분할 균형 보정). `hd pipe make`에서 공문 마크다운 프리셋(`report-gongmun` 등)에 `gongmun` 프로필을 자동 적용하고(`--pagefit none`으로 해제), 모든 `pipe make` 빌드에서 중간 쪽 `<85%` 시 `PAGEFIT WARN` 경고를 출력합니다.
+- **안정성·예제·소개 페이지**: `hwpcom.py`에서 Windows 11 IME 오버레이 창(`UAC_InputIndicatorOverlayWnd`)을 무시하도록 보완했고, `examples/` 7종을 0.5.0 기준으로 재생성했으며, [`site/`](site/) 엔지니어링 다크 모션 소개 페이지를 전면 개편했습니다.
 
 ## 0.4.1에서 바뀐 점
 
@@ -501,9 +573,10 @@ C11 보안은 0.2.0의 5개에 "보호된 파일 읽기"가 더해져 6개 항�
 
 ## English
 
-hwpx-docs is a Claude Code plugin that makes, reads, edits and checks HWPX documents (OWPML, Korean standard KS X 6101) and HWP documents (the binary HWP 5.0 format) for Hancom Office Hangul, with the same commands for both. Version 0.4.1. Generation needs only the Python 3.10+ standard library on any OS; rendering in Hangul, conversion and password protection need Windows with Hangul 2024 and pywin32.
+hwpx-docs is a Claude Code, Codex, and Antigravity plugin that makes, reads, edits and checks HWPX documents (OWPML, Korean standard KS X 6101) and HWP documents (the binary HWP 5.0 format) for Hancom Office Hangul, with the same commands for both. Version 0.5.0. Generation needs only the Python 3.10+ standard library on any OS; rendering in Hangul, conversion and password protection need Windows with Hangul 2024 and pywin32.
 
-- Install: `/plugin marketplace add BlackBuddle/hwpx-docs`, then `/plugin install hwpx-docs@blackbuddle` (11 skills).
+- Install (Claude Code): `/plugin marketplace add BlackBuddle/hwpx-docs`, then `/plugin install hwpx-docs@blackbuddle` (11 skills). Codex: `codex plugin marketplace add . && codex plugin add hwpx-docs@blackbuddle`. Antigravity: `python tools/install_local.py --target antigravity` (or `--target all`).
+- Version 0.5.0: single-repo support across Claude Code (`.claude-plugin/`), Codex (`.codex-plugin/`, `.agents/plugins/marketplace.json`, `codex-hooks.json`), and Antigravity (`plugin.json`, `tools/install_local.py`, `agy_hook.py`); lightweight Code Mode with `hd pipe make|fill|run` (single-turn build, `--pagefit`, `--preview`, `--no-png`, and `hwpx-docs-privacy` fail-closed pseudonym tag integration) and `hd lookup spec|rule|gongmun|cmd <query>` (cuts doc tokens from 18,792 to 279, -98.5%, and from 26,507 to 812, -96.9%, including gongmun references); runtime speedups via `registry.py` caching (`hd md` 6.46x faster: 1,358 ms to 210 ms), single-launch Edge + WinRT PNG + 24-byte IHDR check (PNG preview 2.06x faster), and lazy `privacy` detector loading (across 6 official examples excluding 1 outlier, batch build + PNG dropped from 59.8 s to 25.3 s, 2.36x / -57.7%; gongmun Markdown build 3.35x faster; `--no-png` intermediate SVG checks average 0.75 s); extended readability auto-fixes (`RD01`–`RD17`) covering `RD15` multi-level list/bullet hanging vertical alignment (`hang`/`hang_under`, `auto_left` tab adjustment in `core/read.py` and `preview/layout.py`, opt-out `"hang": false`), `RD16` proportional scaling for wide tables and `0 mm` horizontal margins for flow tables, `RD17` bottom-border separation (`border_offset[3]=0`, `after -> 0`, `5.5 pt+` next-block top margin transfer, blocked from re-expansion in pagefit step 8), `RD10` 3+ row repeating headers (excluding vertical key-value tables), `RD08` `keep_next` on table/figure intros, `RD02` body `condense: 15` / narrow cell `align: 'left'`, and `pipe make` default `widow: true` plus bottom-center page numbers for 2+ page documents; new `gongmun` pagefit profile (`pagefit/profiles/gongmun.json`) keeping intermediate pages >= 85% full, splitting 20%+ height tables across rows with repeating headers (`min_rows: 2`) when >= 35 mm would stay empty, running `hold_whole()` first with split-balance refinement, auto-applied in `hd pipe make` for gongmun Markdown presets (`--pagefit none` to disable) with `PAGEFIT WARN` when under 85%; `hwpcom.py` ignores Windows 11 IME overlay window (`UAC_InputIndicatorOverlayWnd`), all 7 `examples/` rebuilt on 0.5.0, and `site/` redesigned with an engineering dark-motion showcase page.
 - Version 0.4.1: list items put their text on one column (a TAB after the mark, spec key `hang`): wrapped lines start under the first letter of the item text, the mark of a sub-level starts on the text column of its parent (report preset; the 공문 levels keep 2 characters per level), 붙임 lines and HTML `<ol start>` / `<li value>` follow the same rules; measured on Hangul 2024 at 300 dpi, the offset between line 1 and line 2 is 0.06 mm or less (before: 0.3 to 2 mm). Readability rule RD14 (a paragraph whose last line holds only a few words) is fixed with the character spacing of the paragraph (-8 % to +4 %, in 1 % steps) for a new Markdown document and only reported for an existing document and for HTML. The spacing model is a % of each character width, spaces included; textfit line counts differ from Hangul in 0 of 144 test paragraphs (master: 15 of 144). Table cells: Markdown cells are centred vertically, a cell over several rows is centred in the spanned height, CSS `height` rows work (a 30 mm row was 5.8 mm, now 30.3 mm in Hangul), the width of a cell under a row-span is right, and the text of a cell is justified by default (a one-line cell stays left). A wrong `hang_mark` pattern gives one message and exit code 2. The 7 examples were rebuilt.
 - Version 0.4.0: the binary .hwp is read and written without Hangul (checked on 153 official blank forms against Hangul 2024: .hwp -> HWPX equal to Hangul's own HWPX for 130, HWPX -> .hwp equal to Hangul's own save for 153 (150 when the 3 differences that keep an original value, with their reasons, are not allowed), the round trip equal at Hangul's level for 129, the written files open in Hangul with the same page count for 153 of 153; not byte equal, and the differences are listed in the Korean section ".hwp 지원"); a table is treated as a character by default (a long table, a table with repeated header rows or a table with a position flows); two optional add-on plugins from the same marketplace: `hwpx-docs-forms` (layout rules of official Korean forms) and `hwpx-docs-privacy` (the model sees pseudonym tags such as `⟪성명1⟫` instead of the personal data that its rules find; real values stay in a local vault and return when a document is written; hooks refuse direct reads of the documents). The privacy layer prevents slips in everyday work; it is not a boundary against someone who works around it on purpose, it is rule-based and can miss an odd layout, and it gives no legal guarantee (all known limits are listed in the Korean section "개인정보 보호의 한계"). Install: `/plugin install hwpx-docs-forms@blackbuddle`, `/plugin install hwpx-docs-privacy@blackbuddle`.
 - Version 0.3.0: tabs, user styles, drop caps, 덧말, picture bullets; odd/even headers, master pages, note shapes, vertical writing, line numbers, column changes, 원고지, labels; 18 table line types, gradient and picture fills, floating tables, captions, formula cells, cell protection; picture effects, groups, 글맵시, wrapping, connectors, OLE, proofreading marks, area and scatter charts with a secondary axis; cross-references, table of contents, index, 누름틀, form objects (`form`), track changes; password, distribution document and personal data masking (`secure`); an own page renderer that draws equations, vertical writing, footnotes, wrapping and Hangul's keep rules; page fitting with profiles (`pagefit`, skill hwpx-readability); automatic clean-up of temporary folders; a repository privacy scan (`textstyle scan --repo`).

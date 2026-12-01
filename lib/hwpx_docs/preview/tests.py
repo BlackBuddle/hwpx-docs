@@ -191,6 +191,13 @@ def tabs_test():
     assert 'stroke-dasharray' in s and s.count('<line ') >= 2, 'dot and solid leaders'
     assert 25 < runs['왼오른'][1] < runs['왼오른'][2] < 60, runs['왼오른']      # '오른' ends at the right stop (20 + 40 mm)
     assert 186 < runs['ab'][1] < 190, runs['ab']                             # auto right stop at the line end (190 mm)
+    # auto_left hanging tab: text after '\t' aligns with wrapped line start (left + |indent|)
+    pg2 = Page(1, 1, {})
+    hb = [{'p': '1.\t' + '가나다라 ' * 16, 'left': 0, 'indent': -12, 'tabs': {'stops': [], 'auto_left': True}, 'word_break': 'word'}]
+    for a in layout_blocks(Ctx({}, tmpdir.mkdtemp()), hb, dict(rd.DEF_CHAR), 80):
+        a.emit(20, 20, pg2)
+    h_xs = [float(v) for xs, _ in re.findall(r'<text x="([^"]*)"[^>]*>([^<]*)</text>', '\n'.join(pg2.svg)) for v in xs.split()]
+    assert abs(h_xs[2] - (20 + 12 * 25.4 / 72)) < 0.05, h_xs[:4]
     print('PREVIEW TABS PASS')
 
 

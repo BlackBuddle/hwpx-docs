@@ -5,7 +5,7 @@ description: Make, read and check HWPX (OWPML, KS X 6101) and HWP (HWP 5.0) docu
 
 # HWPX and HWP core
 
-`hd` below = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (Python 3.10+, standard library only).
+`hd` below = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (Python 3.10+, standard library only; if `${CLAUDE_PLUGIN_ROOT}` is unset in Codex/Antigravity, resolve `<plugin_root>` as two levels up from this `SKILL.md`: `../../lib/hd.py`).
 
 Every document is made from the same primitives (page, paragraphs, runs, tables, shapes, pictures), written by one
 builder from a JSON spec. There are no per-form templates in code. The XML forms come from files saved by Hangul
@@ -38,10 +38,11 @@ A `.hwp` write that meets an object or value it does not know (none of the teste
 1. Write `spec.json` (`docs/spec.md`). Use measured values (mm, pt), not guesses. Repeated looks: `styles` + `class`.
 2. `hd build spec.json out.hwpx` — it also prints the readability findings (`RDnn ...`, `READABILITY ...`).
 3. A new document: apply the safe fixes (`hd readability spec.json --fix spec.json`, then build again) and tell
-   the user the advice items. A reproduction: report the findings, change nothing (skill hwpx-text).
+   the user the advice items (RD15 auto-applies multi-level `hang`/`hang_under` to lists/bullets, RD16 clamps oversized tables & aligns flow margins, RD10 enables repeat_header on 3+ row marked tables, RD17 trims bottom-border overhang and moves `after` space to the next block's `before`/top margin; opt out of `hang` with `"hang": false`). `hd pipe make` also enables `widow`, normalizes `padding`/`"4pt"` gaps, adds bottom-center page numbers on 2+ page docs without a footer (`--no-page-num` to skip), auto-applies `--pagefit gongmun` on gongmun Markdown presets (`--pagefit none` to skip), and prints `PAGEFIT WARN` whenever an intermediate page fills < 85%. A reproduction: report the findings, change nothing (skill hwpx-text).
 4. Windows + Hangul only, and only when you ask for it: `hd render hwpx out.hwpx pages/ --backend hangul` (Hangul opens a safe copy: no macros, no links to outside) -> `OPEN OK <file> pages <n>` and `pages/out_p<N>.png`.
    Before it, tell the user in one line: how many files, and that Hangul may ask once for file access ("모두 허용").
 5. Compare with the target (`hd render side`, `hd img overlay`), fix, repeat. Give the user the HWPX and a PNG.
+- **Fast path**: `hd pipe make|fill|run` chains build/edit -> check/guard -> preview in a single turn (`hd lookup cmd pipe`). Use `hd lookup spec|rule|gongmun|cmd <query>` to read targeted entries instead of full docs, and `hd preview ... --no-png` for fast intermediate SVG/HTML checks.
 
 Read an existing file: `hd read in.hwpx spec.json` (unknown elements come out as raw `{"xml": ...}` and are written
 back as given). Change the JSON, then `hd build`. To change only the text of a received file, use skill hwpx-edit

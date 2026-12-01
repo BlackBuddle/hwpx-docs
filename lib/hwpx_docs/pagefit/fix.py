@@ -63,6 +63,16 @@ def _keep_free(eff, p, safety, safety_flow):
     return safety_flow + 4.0 * _notes_on(eff, p) if p.renderer else safety
 
 
+def _has_bottom_border(b):
+    bd = b.get('border')
+    if isinstance(bd, dict):
+        v = bd.get('bottom')
+        return bool(v) and not str(v).startswith('none')
+    if isinstance(bd, str):
+        return bool(bd) and not bd.startswith('none')
+    return False
+
+
 def _gaps(eff, p, last=False):
     """The spacings under the blocks that END on page `p` (not the last block of the page unless `last`): [(kind, block index)],
     kind 'after' for a paragraph, 'margin' for a table (its outer margin below)."""
@@ -78,6 +88,8 @@ def _gaps(eff, p, last=False):
         if 'table' in b:
             out.append(('margin', bi))
         elif 'p' in b:
+            if _has_bottom_border(b) or b.get('fill'):
+                continue
             out.append(('after', bi))
     return out
 
@@ -339,10 +351,50 @@ def fix(spec, pic_dir='.', profile=None, **kw):
         split.add((sec, bi))
         found, pgs1 = chk()
         if ok(found, pgs1) and sum(1 for f in found if f.kind in bad) <= before:
+            held.discard((sec, bi))
             return True
+        if min_rows > 0:
+            tr = next((f for f in found if f.kind == 'table_rows' and f.block == bi
+                       and f.extra.get('which') == 'last' and f.page >= 2 and pgs1[f.page - 2].section == sec), None)
+            if tr is not None:
+                pg_prev = pgs1[tr.page - 2]
+                missing = min_rows - tr.extra['rows']
+                info_s = next(i for i in model.section_info(spec, pic_dir) if i['index'] == sec)
+                nrows = max(1, len(t.get('rows', [])))
+                row_h = info_s['heights'][bi] / nrows
+                need_mm = pg_prev.free + 1.5 + max(0, missing - 1) * row_h
+                eff_now = _eff(spec)
+                gaps_before = [g for g in _gaps(eff_now, pg_prev, last=False)
+                               if g[1] < bi and (Sp['tables'] or g[0] != 'margin')]
+                per_pt = min(max_extra, (need_mm / PT) / len(gaps_before)) if gaps_before else 0.0
+                for kind, gbi in gaps_before:
+                    if kind == 'after':
+                        bg = _block(spec, sec, gbi)
+                        cur_v = _get(spec, eff_now, sec, 'after', gbi)
+                        undo.append((bg, 'after', bg.get('after', KeyError)))
+                        bg['after'] = round(cur_v + per_pt, 1)
+                    else:
+                        tg = _block(spec, sec, gbi)['table']
+                        old_m = tg.get('margin')
+                        m = list(old_m) if isinstance(old_m, list) and len(old_m) == 4 else [1.0, 1.0, 1.0, 1.0]
+                        undo.append((tg, 'margin', list(old_m) if isinstance(old_m, list) else (old_m if old_m is not None else KeyError)))
+                        m[3] = round(m[3] + per_pt * PT, 2)
+                        tg['margin'] = m
+                rem_mm = max(0.0, need_mm - per_pt * PT * len(gaps_before))
+                if 0.1 < rem_mm <= 10.0:
+                    old_tm = t.get('margin')
+                    tm = list(old_tm) if isinstance(old_tm, list) and len(old_tm) == 4 else [1.0, 1.0, 1.0, 1.0]
+                    undo.append((t, 'margin', list(old_tm) if isinstance(old_tm, list) else (old_tm if old_tm is not None else KeyError)))
+                    tm[2] = round(tm[2] + rem_mm, 2)
+                    t['margin'] = tm
+                found2, pgs2 = chk()
+                if ok(found2, pgs2) and sum(1 for f in found2 if f.kind in bad) <= before:
+                    held.discard((sec, bi))
+                    return True
         _revert(undo)
         split.discard((sec, bi))
         return False
+    hold_whole()                                             # 2d (first pass): hold whole tables before 2c so trailing text cannot pull up and mask real page gaps (PF26)
     # 2c. a table of a third of a page or more that would leave a big empty space above it is cut between rows instead of moved whole
     if T['cut_between_rows'] and T['split_gap_mm'] > 0:
         for _ in range(40):
@@ -371,7 +423,6 @@ def fix(spec, pic_dir='.', profile=None, **kw):
             if try_split(sec, bi, lambda f, p, n=n: p[n - 1].free < T['split_gap_mm'] and len(p) <= len(pgs)):
                 log.append(f'쪽 {pgs[n].no}: 표(블록 {bi})를 통째로 넘기면 앞 쪽이 {pgs[n - 1].free:.0f}mm 비므로 행 경계에서 나눔 '
                            f'(머리 행 반복, 고정 행 높이 풀기)')
-    held_n = hold_whole()                                    # 2d. after 2c chose the tables that are cut instead of moved whole
     # 2b. a table cut after its header row only starts on the next page
     if T['header_only_fix']:
         for _ in range(20):
@@ -547,9 +598,9 @@ def fix(spec, pic_dir='.', profile=None, **kw):
             _revert(undo)
     if cmax:
         _chain_pass(spec, cmax, pf, log)
-    nhold = held_n + hold_whole()                            # again for the tables that later steps kept whole or let be cut
-    if nhold:
-        log.append(f'통째로 두는 표 {nhold}개에 "개체와 조판 부호를 항상 같은 쪽에 놓기"를 켬(뒤 문단이 표 앞으로 당겨지지 않게)')
+    hold_whole()                                             # sync hold flags for tables kept whole or cut by later steps
+    if held:
+        log.append(f'통째로 두는 표 {len(held)}개에 "개체와 조판 부호를 항상 같은 쪽에 놓기"를 켬(뒤 문단이 표 앞으로 당겨지지 않게)')
     # 6. a short last page is pulled back
     pgs = model.pages(spec, pic_dir)
     if F['last_page']['pull_back'] and len(pgs) > 1 and not pgs[-1].skipped \

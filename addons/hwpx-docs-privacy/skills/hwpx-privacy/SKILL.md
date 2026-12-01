@@ -5,7 +5,7 @@ description: Work on Hangul documents (HWP/HWPX) that hold personal data without
 
 # Privacy layer (the model sees pseudonyms for what the rules find)
 
-Needs the plugin hwpx-docs. `hd` = its command. `pv` = `python "${CLAUDE_PLUGIN_ROOT}/scripts/pv.py"`. An `hd` call prints tags instead of the
+Needs the plugin hwpx-docs. `hd` = its command. `pv` = `python "${CLAUDE_PLUGIN_ROOT}/scripts/pv.py"` (if `${CLAUDE_PLUGIN_ROOT}` is unset, use `../../scripts/pv.py` relative to this `SKILL.md`). An `hd` call prints tags instead of the
 personal data that its rules find (rule-based: an odd layout can pass), for example `⟪성명1⟫`, `⟪주민번호1｜1980년대·남⟫`, `⟪질환1｜정신·행동⟫`. The real value stays in a local vault.
 
 1. Read a document only with `hd text|slots|form list|read <file>`. Reading the file directly (Read, cat, unzip, Get-Content) is refused by a hook for the usual commands; other ways are not caught, so do not try them.

@@ -187,9 +187,10 @@ def profiles():
     import json
     import os
     from . import profile
-    assert set(profile.builtin()) >= {'minimal', 'readable'}
-    mini, read = profile.load(None), profile.load('readable')
+    assert set(profile.builtin()) >= {'minimal', 'readable', 'gongmun'}
+    mini, read, gm = profile.load(None), profile.load('readable'), profile.load('gongmun')
     assert mini['name'] == 'minimal' and not mini['fix']['units']['strong'] and read['fix']['units']['strong'] and read['fix']['tables']['min_rows'] == 3
+    assert gm['fix']['tables']['split_gap_mm'] == 35 and gm['fix']['tables']['split_min_ratio'] == 0.20 and gm['fix']['tables']['min_rows'] == 2 and gm['fix']['units']['weak'] == []
     d = tmpdir.mkdtemp('hwpx_docs_pf_')
     mine = os.path.join(d, 'mine.json')
     json.dump({'name': 'mine', 'extends': 'readable', 'fix': {'tables': {'min_rows': 5}, 'units': {'weak': []}}, 'check': {'fill': 90}},

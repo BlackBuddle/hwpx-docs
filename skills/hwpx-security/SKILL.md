@@ -5,6 +5,8 @@ description: Hangul security around HWPX and HWP automation (password and distri
 
 # Hangul security
 
+`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (if `${CLAUDE_PLUGIN_ROOT}` is unset, use `../../` relative to this `SKILL.md`).
+
 ## The file-access prompt
 
 Hangul 2024 asks "한글을 이용하여 위 파일에 접근하려는 시도 ..." (접근 허용 / 모두 허용) when an automation script

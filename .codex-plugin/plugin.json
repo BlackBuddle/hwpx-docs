@@ -1,0 +1,41 @@
+{
+  "name": "hwpx-docs",
+  "version": "0.5.0",
+  "description": "Make, read, edit and check HWPX (OWPML, KS X 6101) and HWP (HWP 5.0) documents that open in Hancom Office Hangul, with the same commands for both: JSON spec builder, Markdown/HTML input, text and styles, tables, shapes and Hangul charts, fields and references, page setup, forms from images, filling received forms, HWP conversion, password and distribution post-step with Hangul, page previews without Hangul, page fitting for readability, 공문, readability checks.",
+  "author": {
+    "name": "BlackBuddle"
+  },
+  "homepage": "https://github.com/BlackBuddle/hwpx-docs",
+  "repository": "https://github.com/BlackBuddle/hwpx-docs",
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "hwpx",
+    "owpml",
+    "hwp",
+    "korean",
+    "document",
+    "gongmun",
+    "hancom"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "HWPX Docs",
+    "shortDescription": "Create, edit, preview, and check HWPX/HWP documents",
+    "longDescription": "Make, read, edit, and check HWPX (OWPML, KS X 6101) and HWP (HWP 5.0) documents for Hancom Office Hangul with JSON spec builder, Markdown/HTML conversion, form filling, page fitting, preview rendering, readability checks, and gongmun-style.",
+    "developerName": "BlackBuddle",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/BlackBuddle/hwpx-docs",
+    "defaultPrompt": [
+      "이 Markdown 문서를 한글 HWPX 보고서로 만들어 줘",
+      "받은 한글 신청서 양식의 입력 칸을 조회하고 값을 채워 줘",
+      "이 HWPX 문서의 가독성과 쪽 나눔을 점검하고 정리해 줘"
+    ],
+    "brandColor": "#A3301C",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.svg"
+  }
+}

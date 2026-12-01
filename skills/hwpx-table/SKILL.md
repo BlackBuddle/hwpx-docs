@@ -5,7 +5,7 @@ description: Tables in HWPX — column widths, row heights, merged cells, per-ce
 
 # HWPX tables
 
-`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"`. Spec: `${CLAUDE_PLUGIN_ROOT}/docs/spec.md` section "Table";
+`hd` = `python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py"` (if `${CLAUDE_PLUGIN_ROOT}` is unset, use `../../` relative to this `SKILL.md`). Spec: `${CLAUDE_PLUGIN_ROOT}/docs/spec.md` section "Table";
 rules T01-T15 and W04-W06 in `${CLAUDE_PLUGIN_ROOT}/docs/rules.md`.
 
 ## Write a table
@@ -27,7 +27,7 @@ rules T01-T15 and W04-W06 in `${CLAUDE_PLUGIN_ROOT}/docs/rules.md`.
 - Repeated looks: spec `styles` + cell `"class": "head"`.
 - Space before or after a block table: use the table `margin` (top, bottom) or a `gap` block; Hangul ignores the
   anchor paragraph's `before` (rule W05).
-- Long tables: `header_rows` + `repeat_header` (readability RD10). A table is treated as a character (`inline` true) unless it has
+- Long tables: `header_rows` + `repeat_header` (readability RD10 auto-enables on 3+ row marked-header tables and 15+ row tables; RD16 clamps `cols` exceeding container width and aligns full-width flow table `margin` to `[0, 0, 1, 1]`). A table is treated as a character (`inline` true) unless it has
   `pos`, `wrap`, `side`, `hold`, `header_rows`, `page_break: "cell"` or is about as high as a page: those flow and Hangul cuts them
   between pages. Write `"inline": false` to make any table flow, `"inline": true` to keep a tall one as a character (rule TB11).
 

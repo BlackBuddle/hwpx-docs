@@ -61,8 +61,18 @@ def decode_text(raw):
 class Gate:
     def __init__(self):
         self.vault = V.Vault()
-        self.det = detect.Detector()
+        self._det = None
         self.mode = settings.mode()
+
+    @property
+    def det(self):
+        if self._det is None:
+            self._det = detect.Detector()
+        return self._det
+
+    @det.setter
+    def det(self, value):
+        self._det = value
 
     # ---- file checks -------------------------------------------------------------------------------------------------
     def is_document(self, path):
