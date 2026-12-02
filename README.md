@@ -26,6 +26,7 @@
 <a href="#요구-사항"><img src="https://img.shields.io/badge/python-3.10%2B-a3301c" alt="Python 3.10+"></a>
 <a href="#설치"><img src="https://img.shields.io/badge/Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity-plugin-a3301c" alt="Claude Code, Codex, Antigravity plugin"></a>
 <a href="https://www.threads.com/@kimkyuho_98"><img src="https://img.shields.io/badge/follow-%40kimkyuho__98-000000?logo=threads&amp;logoColor=white" alt="Threads @kimkyuho_98"></a>
+<a href="https://github.com/sponsors/BlackBuddle"><img src="https://img.shields.io/badge/sponsor-BlackBuddle-a3301c?logo=githubsponsors&amp;logoColor=white" alt="GitHub Sponsors"></a>
 </p>
 
 </div>
@@ -565,6 +566,10 @@ C11 보안은 0.2.0의 5개에 "보호된 파일 읽기"가 더해져 6개 항�
 - 빌더가 쓰는 XML을 한컴이 공개한 OWPML 모델과 대조했습니다([docs/owpml-crosscheck.md](docs/owpml-crosscheck.md)).
 - gongmun-style 2.6, 기능별 패키지 구조.
 
+## 후원
+
+이 프로젝트가 업무에 도움이 되셨다면 [GitHub Sponsors](https://github.com/sponsors/BlackBuddle)로 개발을 후원하실 수 있습니다.
+
 ## 라이선스와 출처
 
 - 라이선스: GNU Affero General Public License 버전 3 또는 (선택에 따라) 그 이후 버전(AGPL-3.0-or-later, [LICENSE](LICENSE)), 저작권자 BlackBuddle. 고친 버전을 배포하거나 네트워크 서비스로 제공하면 그 소스도 같은 라이선스로 공개해야 합니다. 이 프로그램은 보증 없이 제공합니다.
@@ -587,5 +592,6 @@ hwpx-docs is a Claude Code, Codex, and Antigravity plugin that makes, reads, edi
 - Input: a JSON spec ([docs/spec.md](docs/spec.md)), Markdown (presets with `UNMAPPED`/`--fallback`), any HTML (CSS computed like a browser), or an image of a form (measure, checklist, overlay).
 - Coverage: 156 of 167 items supported, 2 not possible by Hangul's behaviour (selective text protection, certificate/DRM security), 9 open ([docs/coverage.md](docs/coverage.md)).
 - Hangul's file-access prompt appears only when a script opens files in Hangul; click "모두 허용" once per batch. The plugin never answers it, and never ships, downloads or registers a DLL. Hancom's official automation security module is an optional step that the user performs (see the Korean section above).
+- Sponsor: If this project helps your workflow, you can support ongoing development via [GitHub Sponsors](https://github.com/sponsors/BlackBuddle).
 - License: GNU AGPL-3.0-or-later (Copyright (C) 2026 BlackBuddle). If you convey a modified version or run it as a network service, its source must be available under the same license. No warranty.
 - Hangul and Hancom Office are trademarks of Hancom Inc.; this project is not affiliated with Hancom Inc.
