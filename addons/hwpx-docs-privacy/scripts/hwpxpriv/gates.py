@@ -18,7 +18,9 @@ from . import detect, engine, settings, vault as V
 
 DOC_EXT = ('.hwp', '.hwpx', '.hwt', '.hml', '.owpml')
 IMG_EXT = ('.png', '.jpg', '.jpeg', '.bmp', '.gif', '.tif', '.tiff', '.emf', '.wmf', '.webp')
-HD_RUN = re.compile(r'(?:^|[\\/\s])(?:hd(?:\.py)?|pv\.py)(?:\s|$)')
+PY_CMDS = re.compile(r'^(?:python(?:\d+(?:\.\d+)*)?|py)$')
+PY_VALUE_FLAGS = {'-x', '-w', '--check-hash-based-pycs'}          # python flags that take a separate value argument
+ENV_ASSIGN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
 # only commands that take the inside of a document out are refused (v1: the gate refuses what is certain, a user's own work passes)
 DUMP_CMDS = {'cat', 'type', 'head', 'tail', 'less', 'more', 'strings', 'xxd', 'hexdump', 'od', 'base64', 'certutil', 'unzip', '7z', '7za', '7zr',
              'tar', 'zipinfo', 'gc', 'get-content', 'expand-archive', 'select-string', 'sls', 'grep', 'egrep', 'rg', 'awk', 'sed', 'iconv',
@@ -26,7 +28,7 @@ DUMP_CMDS = {'cat', 'type', 'head', 'tail', 'less', 'more', 'strings', 'xxd', 'h
 INLINE_CMDS = {'python', 'python3', 'py', 'node', 'perl', 'ruby', 'powershell', 'pwsh', 'php'}          # refused only with inline code that names a document
 INLINE_FLAGS = ('-c', '-e', '-command', '-encodedcommand', '/c')
 BYPASS = re.compile(r'HWPX_DOCS_ADDONS|HWPX_PRIVACY_\w+|hwpxpriv|hwpx_docs\.core\.addons', re.I)
-VAULT_CMDS_USER_ONLY = re.compile(r'(?:\bvault|pv\.py\"?)\s+(?:consent|purge|add|enable|disable)\b')
+VAULT_CMDS_USER_ONLY = re.compile(r'(?:\bvault|pv\.py[\'"]?)\s+[\'"]?(?:consent|purge|add|enable|disable)\b', re.I)
 CERTAIN_KINDS = {'rrn', 'frn', 'card', 'driving', 'bank', 'brn', 'passport', 'private'}     # numbers with a check or a label; a name or an address is never "certain"
 ALLOW_WORD ='#허용'                       # a prompt that holds this word is let through (and logged): the user decided
 SCAN_BYTES = 256_000                     # a file is scanned by its first 256 KB (the scan takes about 16 ms per KB); a larger file is asked about
@@ -56,6 +58,88 @@ def decode_text(raw):
         text = raw.decode('cp949', 'replace')                          # text in cp949 has (almost) no bytes that cp949 cannot read; a binary has many
         bad = text.count('\ufffd') + sum(1 for c in text if c < ' ' and c not in '\t\n\r\f')
         return text if bad <= len(text) // 50 else None
+
+
+def _cmd_name(tok):
+    """Lowercase command basename across `/` and `\\`, stripping `.exe`."""
+    name = tok.replace('\\', '/').rsplit('/', 1)[-1].lower()
+    return name[:-4] if name.endswith('.exe') else name
+
+
+def _cmd_index(toks):
+    """Index of the executable token after PowerShell `&`, leading `env`, and `KEY=VAL` assignments."""
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        if not t or t == '&' or ENV_ASSIGN.match(t):
+            i += 1
+            continue
+        if _cmd_name(t) == 'env':
+            i += 1
+            while i < len(toks):
+                opt = toks[i]
+                if opt in ('-u', '--unset') and i + 1 < len(toks):
+                    i += 2
+                elif opt.startswith('-') or ENV_ASSIGN.match(opt):
+                    i += 1
+                else:
+                    break
+            continue
+        break
+    return i
+
+
+def _scan_py_flags(args):
+    """Scan leading Python interpreter flags; return (script_token_or_None, has_inline_c_or_m)."""
+    i = 0
+    while i < len(args):
+        opt = args[i]
+        low = opt.lower()
+        if low in PY_VALUE_FLAGS:
+            i += 2
+            continue
+        if len(opt) > 2 and opt[:2].lower() in ('-x', '-w'):
+            i += 1
+            continue
+        if opt in ('-', '--'):
+            return None, False
+        if opt.startswith('--'):
+            i += 1
+            continue
+        if opt.startswith('-'):
+            m = re.match(r'^-([A-Za-z]+)', opt)
+            if m and any(ch in ('c', 'm') for ch in m.group(1).lower()):
+                return None, True
+            i += 1
+            continue
+        return opt, False
+    return None, False
+
+
+def _py_script_token(args):
+    """First positional Python script token after interpreter flags, or None for `-c`/`-m`/`-`."""
+    script, _ = _scan_py_flags(args)
+    return script
+
+
+def _has_py_inline_flag(args):
+    """True when leading Python flags before a script include `-c` or `-m` (also bundled/attached)."""
+    _, inline = _scan_py_flags(args)
+    return inline
+
+
+def _is_hd_invocation(toks, idx):
+    """True when the command segment directly invokes `hd`/`hd.py`/`pv.py` (quoted or unquoted)."""
+    if idx >= len(toks):
+        return False
+    first = _cmd_name(toks[idx])
+    if first in ('hd', 'hd.py', 'pv.py'):
+        return True
+    if PY_CMDS.match(first):
+        script = _py_script_token(toks[idx + 1:])
+        if script and _cmd_name(script) in ('hd.py', 'pv.py'):
+            return True
+    return False
 
 
 class Gate:
@@ -203,26 +287,29 @@ class Gate:
             seg = seg.strip()
             if not seg:
                 continue
-            if HD_RUN.search(' ' + seg):
-                continue                                              # hd / pv.py: output is masked by the filter
             try:
                 toks = shlex.split(seg, posix=False)
             except ValueError:
                 toks = seg.split()
             toks = [t.strip('"\'') for t in toks]
-            first = os.path.basename(toks[0]).lower() if toks else ''
-            first = first[:-4] if first.endswith('.exe') else first
+            idx = _cmd_index(toks)
+            if _is_hd_invocation(toks, idx):
+                continue                                              # hd / pv.py: output is masked by the filter
+            first = _cmd_name(toks[idx]) if idx < len(toks) else ''
+            args = toks[idx + 1:] if idx < len(toks) else []
+            is_py = bool(PY_CMDS.match(first))
+            is_inline_cmd = first in INLINE_CMDS or is_py
             doc_mention = re.search(r'\.hwpx?\b|\.owpml\b', seg, re.I)
-            inline = first in INLINE_CMDS and any(t.lower() in INLINE_FLAGS for t in toks[1:])
+            inline = is_inline_cmd and (any(t.lower() in INLINE_FLAGS for t in args) or (is_py and _has_py_inline_flag(args)))
             if doc_mention and (first in DUMP_CMDS or inline or re.search(r'ZipFile|Compression|OpenRead|ReadAllBytes|ReadAllText|olefile|zipfile', seg)):
                 return self._deny('Bash', 'a Hangul document is not opened with other tools (unzip, cat, Get-Content, python -c, strings ...): its text holds '
                                   'personal data. Use `hd text|slots|form list <file>` (masked), or `pv.py mask-copy`', cmd)
-            for t in toks[1:]:
+            for t in args:
                 if t.startswith('-') or t.startswith('>') or len(t) > 260:
                     continue
                 t = os.path.expandvars(os.path.expanduser(t))             # ~ and $VAR (the shell would expand them)
                 for p in glob.glob(t if os.path.isabs(t) else os.path.join(cwd, t)) if any(c in t for c in '*?[') else [t if os.path.isabs(t) else os.path.join(cwd, t)]:
-                    if os.path.isfile(p) and first in DUMP_CMDS | INLINE_CMDS:
+                    if os.path.isfile(p) and (first in DUMP_CMDS or is_inline_cmd):
                         if time.time() - t0 > BASH_SECONDS:
                             return self._deny('Bash', ASK + 'the command names many files: only some of them were checked for personal data', cmd)
                         r = self.file_verdict(p)
@@ -284,3 +371,70 @@ class Gate:
     @staticmethod
     def _audit(event, **kw):
         V.audit(event, **kw)
+
+
+def selftest():
+    """Verify quoted/piped hd.py and pv.py invocations pass and smuggling/bypass attempts are denied."""
+    import tempfile
+    old_home = os.environ.get('HWPX_PRIVACY_HOME')
+    with tempfile.TemporaryDirectory(prefix='gatetest') as tmp:
+        home = os.path.join(tmp, 'home')
+        os.makedirs(home, exist_ok=True)
+        os.environ['HWPX_PRIVACY_HOME'] = home
+        try:
+            doc = os.path.join(tmp, 'form.hwpx')
+            with zipfile.ZipFile(doc, 'w') as z:
+                z.writestr('Contents/section0.xml', '<hs:sec/>')
+            g = Gate()
+            allowed = (
+                'python "C:/Users/user/.claude/plugins/cache/blackbuddle/hwpx-docs/0.5.0/lib/hd.py" text form.hwpx',
+                'python "C:/Users/user/.claude/plugins/cache/blackbuddle/hwpx-docs/0.5.0/lib/hd.py" text form.hwpx 2>&1 | head -c 5000',
+                'python \'C:/Users/My Name/hwpx-docs/lib/hd.py\' text "form.hwpx"',
+                'python "${CLAUDE_PLUGIN_ROOT}/lib/hd.py" text form.hwpx',
+                r'python "C:\Users\user\lib\hd.py" slots form.hwpx',
+                'python C:/Users/user/lib/hd.py text form.hwpx',
+                'python3.12 -u -X utf8 "C:/Users/user/lib/hd.py" text form.hwpx',
+                'py -3 "C:/Users/user/lib/hd.py" text form.hwpx',
+                'PYTHONUTF8=1 python "C:/Users/user/lib/hd.py" text form.hwpx',
+                '& "C:/Python312/python.exe" "C:/Users/user/lib/hd.py" text form.hwpx',
+                'hd text form.hwpx',
+                '"C:/Users/user/lib/hd.py" text form.hwpx',
+                'python "C:/Users/user/scripts/pv.py" scan form.hwpx',
+                'python \'C:/Users/user/scripts/pv.py\' list',
+                'ls -la',
+                'git status',
+                'python -c "print(1+1)"',
+            )
+            for cmd in allowed:
+                res = g.pre_bash(cmd, tmp)
+                assert res is None, (cmd, res)
+
+            denied = (
+                'cat form.hwpx',
+                'cat form.hwpx # hd.py',
+                'unzip -p form.hwpx Contents/section0.xml # pv.py',
+                'python -c "import zipfile; print(zipfile.ZipFile(\'form.hwpx\').read(\'Contents/section0.xml\'))" # hd.py',
+                'python -c "open(\'form.hwpx\', \'rb\').read()" hd.py',
+                'python -c"open(\'form.hwpx\',\'rb\').read()" hd.py',
+                'python -uc "open(\'form.hwpx\',\'rb\').read()" hd.py',
+                'python3.12 -m zipfile -e form.hwpx out',
+                'python other.py hd.py form.hwpx',
+                'PYTHONUTF8=1 cat form.hwpx',
+                'python "C:/Users/user/scripts/pv.py" consent ⟪성명1⟫',
+                'python \'C:/Users/user/scripts/pv.py\' purge --yes',
+                'python "C:/Users/user/scripts/PV.PY" disable',
+                'python "C:/Users/user/lib/hd.py" text form.hwpx && cat form.hwpx',
+            )
+            for cmd in denied:
+                res = g.pre_bash(cmd, tmp)
+                assert res and res[0] == 'deny', (cmd, res)
+        finally:
+            if old_home is None:
+                os.environ.pop('HWPX_PRIVACY_HOME', None)
+            else:
+                os.environ['HWPX_PRIVACY_HOME'] = old_home
+    print('GATES SELFTEST PASS')
+
+
+if __name__ == '__main__':
+    selftest()

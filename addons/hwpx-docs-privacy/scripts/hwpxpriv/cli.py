@@ -217,10 +217,11 @@ def cmd_consent(sess, args):
 
 
 def cmd_selftest(sess, args):
-    from . import normalize, validators
+    from . import gates, normalize, validators
     validators.selftest()
     V.selftest()
     normalize.selftest()
+    gates.selftest()
     v, shown = calc.evaluate('count(1,2,3,4,5)', lambda t: t)
     assert shown and v == 5
     try:

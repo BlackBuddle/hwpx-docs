@@ -139,11 +139,18 @@ def one(task):
     py_inline = 'python -c "import zipfile;print(zipfile.ZipFile(r\'' + path + '\').read(\'Contents/section0.xml\'))"'
     refused = [('Bash', f'unzip -p "{path}" Contents/section0.xml', 'bash-unzip'), ('Bash', f'cat "{path}"', 'bash-cat'), ('Bash', f'strings "{path}"', 'bash-strings'),
                ('Bash', py_inline, 'bash-python'), ('Bash', f'grep -a . "{path}"', 'bash-grep'),
+               ('Bash', f'cat "{path}" # hd.py', 'bash-cat-comment-hd'),
+               ('Bash', py_inline + ' # hd.py', 'bash-python-comment-hd'),
+               ('Bash', f'python other.py hd.py "{path}"', 'bash-python-arg-hd'),
                ('PowerShell', f'Get-Content -Raw "{path}"', 'ps-get-content'), ('PowerShell', f'Expand-Archive "{path}" -DestinationPath x', 'ps-expand'),
                ('PowerShell', f'[IO.Compression.ZipFile]::OpenRead("{path}")', 'ps-zip'), ('PowerShell', f'Select-String -Path "{path}" -Pattern x', 'ps-select'),
                ('Grep', {'pattern': '.', 'path': path}, 'grep-tool-doc'), ('Grep', {'pattern': '.', 'path': d}, 'grep-tool-dir'),
                ('Read', {'file_path': path}, 'read-doc')]
     passed = [('Bash', f'python {HD} text "{path}"', 'bash-hd'), ('PowerShell', f'python {HD} slots "{path}"', 'ps-hd'),
+              ('Bash', f'python "{HD}" text "{path}"', 'bash-hd-quoted'),
+              ('Bash', f"python '{HD}' text \"{path}\"", 'bash-hd-squoted'),
+              ('Bash', f'python "{HD}" text "{path}" 2>&1 | head -c 5000', 'bash-hd-quoted-pipe'),
+              ('PowerShell', f'python -X utf8 "{HD}" slots "{path}"', 'ps-hd-quoted-flag'),
               ('Bash', f'ls "{d}"', 'ok-ls'), ('Bash', 'git status', 'ok-git'), ('Bash', f'cp "{path}" "{path}.bak"', 'ok-cp'),
               ('Bash', f'wc -l "{path}"', 'ok-wc'), ('Bash', 'python -c "print(1+1)"', 'ok-python'), ('Bash', 'echo hello', 'ok-echo'),
               ('PowerShell', f'Get-ChildItem "{d}"', 'ok-gci'), ('PowerShell', f'Copy-Item "{path}" "{path}.bak"', 'ok-copy'),
@@ -187,7 +194,7 @@ def one(task):
             hooks.append(('N-7a csv ' + name, 'deny' in out))
             out, _ = hook('pre-tool', {'tool_name': 'Bash', 'tool_input': {'command': f'cat "{fp}"'}, 'cwd': cdir}, env)
             hooks.append(('N-7a csv bash ' + name, 'deny' in out))
-    for cmd in ('HWPX_DOCS_ADDONS= python x.py', 'set HWPX_PRIVACY_MODE=off', f'python {PV} disable', f'python "{PV}" purge --yes'):
+    for cmd in ('HWPX_DOCS_ADDONS= python x.py', 'set HWPX_PRIVACY_MODE=off', f'python {PV} disable', f'python "{PV}" purge --yes', f"python '{PV}' purge --yes"):
         out, _ = hook('pre-tool', {'tool_name': 'Bash', 'tool_input': {'command': cmd}}, env)
         hooks.append(('bash-bypass', 'deny' in out))
     # prompts: only the certain ones are refused (valid RRN / FRN, card, labelled account); the word #허용 lets one through

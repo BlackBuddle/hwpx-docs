@@ -1,7 +1,7 @@
 {
   "name": "hwpx-docs-privacy",
   "displayName": "HWPX Docs Privacy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Optional add-on of hwpx-docs: rule-based pseudonymization layer for Hangul documents containing personal data. Masks detected personal data into local-vault tags and gates direct document reads/commands via Antigravity hooks. Ships disabled by default.",
   "author": {
     "name": "BlackBuddle"
