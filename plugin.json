@@ -1,7 +1,7 @@
 {
   "name": "hwpx-docs",
   "displayName": "HWPX Docs",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Make, read, edit and check HWPX (OWPML, KS X 6101) and HWP (HWP 5.0) documents for Hancom Office Hangul with JSON spec builder, Markdown/HTML conversion, form filling, page fitting, preview rendering, readability checks, and gongmun-style.",
   "author": {
     "name": "BlackBuddle"
