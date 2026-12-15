@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>hwpx-docs v0.5.0 — HWPX·HWP 문서 자동화 플러그인</title>
-<meta name="description" content="Claude Code, Codex, Antigravity에서 한글 2024 호환 HWPX·HWP 문서를 코드모드(hd lookup · hd pipe)로 만들고 읽고 고칩니다. Python 표준 라이브러리 기반.">
+<meta name="description" content="Claude Code, Codex, Antigravity 및 클라우드 VM 에이전트(Meta Muse 실측 · Claude Duet·Pickle 규격 지원)에서 한글 설치 없이 HWPX·HWP 문서를 코드모드(hd lookup · hd pipe)로 만들고 읽고 고칩니다. Python 표준 라이브러리 기반.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <script>
 (function () {
@@ -47,7 +47,7 @@
   <section id="top" class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker">3-Platform Plugin · v0.5.0 · Claude Code · Codex · Antigravity</p>
+        <p class="kicker">Multi-Platform &amp; Cloud VM · v0.5.0 · Claude Code · Codex · Antigravity · Muse</p>
         <h1>한글에서 바로 열리는 HWPX·HWP 문서를 코드모드로 만들고 고칩니다</h1>
         <p class="lead">공문, 개조식 보고서, 회의록, 신청서를 말로 시키면 한글 2024 호환 HWPX와 HWP 파일이 나옵니다. Python 표준 라이브러리만으로 만들고 읽으며, v0.5.0 코드모드(<code>hd lookup</code> · <code>hd pipe</code>)로 참조 토큰과 실행 턴을 줄였습니다.</p>
 
@@ -57,6 +57,7 @@
               <button type="button" class="tab-btn" role="tab" id="tab-claude" aria-selected="true" aria-controls="panel-claude" data-tab="claude" tabindex="0">Claude Code</button>
               <button type="button" class="tab-btn" role="tab" id="tab-codex" aria-selected="false" aria-controls="panel-codex" data-tab="codex" tabindex="-1">Codex</button>
               <button type="button" class="tab-btn" role="tab" id="tab-antigravity" aria-selected="false" aria-controls="panel-antigravity" data-tab="antigravity" tabindex="-1">Antigravity</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-cloud" aria-selected="false" aria-controls="panel-cloud" data-tab="cloud" tabindex="-1">Muse · Duet · Pickle</button>
               <span class="tab-indicator" aria-hidden="true"></span>
             </div>
             <button type="button" class="copy-btn" id="copy-install-btn" aria-label="선택한 플랫폼 설치 명령 복사">복사</button>
@@ -77,6 +78,12 @@ codex plugin add hwpx-docs@blackbuddle</code></pre>
               <pre><code>python tools/install_local.py --target antigravity
 # Codex 포함 미리보기: python tools/install_local.py --target all --dry-run</code></pre>
               <p class="install-note"><code>~/.gemini/config/plugins</code> 아래 포터블 로컬 설치 (<code>config.json</code> 미수정)</p>
+            </div>
+            <div class="tab-panel" id="panel-cloud" role="tabpanel" aria-labelledby="tab-cloud" hidden>
+              <pre><code>git clone https://github.com/BlackBuddle/hwpx-docs.git ~/workspace/tools/hwpx-docs
+python3 ~/workspace/tools/hwpx-docs/tools/install_local.py --target muse
+# Claude Duet(.zip) / Pickle: --target duet | --target pickle</code></pre>
+              <p class="install-note">Meta Muse 리눅스 VM 실측 완료(한글 설치 제한 환경에 적합) · Claude Duet·Pickle 미실측(규격 기반 지원) · <a href="https://github.com/BlackBuddle/hwpx-docs/blob/main/docs/cloud-agents.md" target="_blank" rel="noopener noreferrer">상세 안내</a></p>
             </div>
           </div>
           <p class="sr-status" id="copy-status" role="status" aria-live="polite"></p>
@@ -260,11 +267,11 @@ codex plugin add hwpx-docs@blackbuddle</code></pre>
 
         <article class="cap-card cap-wide" data-reveal>
           <div class="cap-head">
-            <h3>3플랫폼 설치 · 개인정보 보호</h3>
-            <span class="tag-pill">Add-ons</span>
+            <h3>멀티플랫폼 · 클라우드 VM · 개인정보 보호</h3>
+            <span class="tag-pill">Add-ons &amp; VM</span>
           </div>
-          <p>Claude Code, Codex, Antigravity를 모두 지원합니다. 관공서 양식 규칙 묶음(<code>hwpx-docs-forms</code>)과 로컬 Windows DPAPI 금고 기반 가명화 층(<code>hwpx-docs-privacy</code>)을 선택 설치할 수 있습니다.</p>
-          <span class="cmd">hwpx-docs-forms · hwpx-docs-privacy · hd secure --mask-private</span>
+          <p>Claude Code, Codex, Antigravity 플러그인에 더해, 한컴오피스 한글 설치가 제한되는 리눅스 VM 에이전트에서도 Python 표준 라이브러리만으로 동작하는 공용 스킬을 제공합니다(Meta Muse 리눅스 VM 실측 완료 · Claude Duet·Pickle 규격 기반 지원, 미실측). 관공서 양식 규칙 묶음(<code>hwpx-docs-forms</code>)과 로컬 Windows DPAPI 금고 기반 가명화 층(<code>hwpx-docs-privacy</code>)도 선택 설치할 수 있습니다.</p>
+          <span class="cmd">install_local.py --target muse|duet|pickle · hwpx-docs-forms · hwpx-docs-privacy</span>
         </article>
       </div>
     </div>
@@ -442,7 +449,7 @@ python lib/hd.py lookup gongmun</code></pre>
   <section id="english" class="section" lang="en" data-reveal>
     <div class="wrap">
       <h2>In English</h2>
-      <p class="en-copy"><strong>hwpx-docs v0.5.0</strong> is a 3-platform plugin (Claude Code, Codex, Antigravity) that creates, reads, edits, and checks HWPX (OWPML, KS X 6101) and binary HWP 5.0 documents using the Python 3.10+ standard library on any OS. Version 0.5.0 introduces Code Mode (<code>hd lookup</code> reducing reference tokens by 98.5%, <code>hd pipe make/fill</code> cutting CLI turns across 7 examples by 61.1%, and <code>--no-png</code> SVG preview averaging 0.75 s), auto-layout rules RD01–RD17, the dense official-document <code>pagefit gongmun</code> profile, and 271/271 Hangul 2024 fixture regression stability. Hangul 2024 on Windows is required only for Hangul rendering, Hangul-backed conversion, and password encryption. License: AGPL-3.0-or-later.</p>
+      <p class="en-copy"><strong>hwpx-docs v0.5.0</strong> is a multi-platform plugin (Claude Code, Codex, Antigravity) and Cloud VM agent adapter that creates, reads, edits, and checks HWPX (OWPML, KS X 6101) and binary HWP 5.0 documents using the Python 3.10+ standard library on any OS — especially effective in Linux VM agents where Windows-only Hangul cannot be installed (<strong>Meta Muse</strong> field-tested on Linux VM; <strong>Claude Duet</strong> and <strong>Pickle</strong> spec-based, untested). Version 0.5.0 introduces Code Mode (<code>hd lookup</code> reducing reference tokens by 98.5%, <code>hd pipe make/fill</code> cutting CLI turns across 7 examples by 61.1%, and <code>--no-png</code> SVG preview averaging 0.75 s), auto-layout rules RD01–RD17, the dense official-document <code>pagefit gongmun</code> profile, and 271/271 Hangul 2024 fixture regression stability. Hangul 2024 on Windows is required only for Hangul rendering, Hangul-backed conversion, and password encryption. License: AGPL-3.0-or-later.</p>
     </div>
   </section>
 </main>

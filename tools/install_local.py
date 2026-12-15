@@ -1,9 +1,18 @@
-"""Portable local installer for hwpx-docs across Antigravity and Codex.
+"""Portable local installer and skill packager for hwpx-docs.
+
+Supports:
+  - Antigravity & Codex local plugin install (`--target antigravity|codex|all`)
+  - Meta Muse Linux VM custom skill install (`--target muse`) [field-tested]
+  - Claude Duet self-contained skill ZIP packager (`--target duet`) [spec-based, untested]
+  - Pickle Agent Skills folder/ZIP export (`--target pickle`) [spec-based, untested]
 
 Usage:
   python tools/install_local.py --target all --dry-run
   python tools/install_local.py --target antigravity [--antigravity-dir <dir>]
   python tools/install_local.py --target codex [--with-forms] [--with-privacy]
+  python tools/install_local.py --target muse [--skills-dir <dir>] [--standalone]
+  python tools/install_local.py --target duet [--zip-out <file.zip>]
+  python tools/install_local.py --target pickle [--skills-dir <dir> [--standalone] | --zip-out <file.zip>]
 
 Stdlib-only. Never edits ~/.gemini/config/config.json.
 """
@@ -12,9 +21,19 @@ import os
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 IGNORE_PATTERNS = ("__pycache__", "*.pyc", ".git")
+CLOUD_VM_SKILL_REL = Path("adapters") / "cloud-vm" / "hwpx-docs" / "SKILL.md"
+RUNTIME_EXCLUDED_PARTS = frozenset({"fixtures", "__pycache__", ".git"})
+RUNTIME_SUBDIRS = (
+    "lib",
+    "presets",
+    "templates",
+    "docs",
+    os.path.join("skills", "gongmun-style", "references"),
+)
 
 ANTIGRAVITY_BUNDLES = (
     (
@@ -37,6 +56,10 @@ ANTIGRAVITY_BUNDLES = (
 
 def default_antigravity_dir() -> Path:
     return Path.home() / ".gemini" / "config" / "plugins"
+
+
+def default_muse_skills_dir() -> Path:
+    return Path.home() / "workspace" / "custom-skills"
 
 
 def default_source_root() -> Path:
@@ -112,13 +135,120 @@ def install_codex(source: Path, with_forms: bool, with_privacy: bool, dry_run: b
         _run_cmd([codex_bin, "plugin", "add", "hwpx-docs-privacy@blackbuddle"], dry_run=dry_run)
 
 
+def _cloud_skill_src(source: Path) -> Path:
+    skill_md = source / CLOUD_VM_SKILL_REL
+    if not skill_md.is_file():
+        raise FileNotFoundError(f"missing cloud-vm SKILL.md: {skill_md}")
+    return skill_md
+
+
+def _iter_standalone_runtime(source: Path):
+    """Yield (src_file, rel_posix_path) for self-contained CLI runtime files (no fixtures/caches)."""
+    for rel_dir in RUNTIME_SUBDIRS:
+        base = source / rel_dir
+        if not base.is_dir():
+            raise FileNotFoundError(f"missing runtime directory: {base}")
+        for path in sorted(base.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(source)
+            if any(part in RUNTIME_EXCLUDED_PARTS for part in rel.parts):
+                continue
+            if path.suffix in (".pyc", ".pyo"):
+                continue
+            yield path, rel.as_posix()
+
+
+def install_skill_dir(
+    source: Path,
+    dest_skills_dir: Path,
+    standalone: bool,
+    label: str,
+    dry_run: bool,
+) -> None:
+    """Install the portable cloud-vm skill into <dest_skills_dir>/hwpx-docs/."""
+    skill_src = _cloud_skill_src(source)
+    target_dir = dest_skills_dir / "hwpx-docs"
+    runtime_files = list(_iter_standalone_runtime(source)) if standalone else []
+
+    if dry_run:
+        mode = f"standalone ({len(runtime_files) + 1} files)" if standalone else "lightweight (SKILL.md only)"
+        print(f"[dry-run] install {label} skill ({mode}) -> {target_dir}")
+        return
+
+    if target_dir.exists():
+        shutil.rmtree(target_dir)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(skill_src, target_dir / "SKILL.md")
+    for src_file, rel_posix in runtime_files:
+        dst_file = target_dir / Path(*rel_posix.split("/"))
+        dst_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src_file, dst_file)
+
+    mode = f"standalone ({len(runtime_files) + 1} files)" if standalone else "lightweight"
+    print(f"Installed {label} skill ({mode}) -> {target_dir}")
+
+
+def pack_skill_zip(source: Path, zip_out: Path, label: str, dry_run: bool) -> None:
+    """Create a self-contained Agent Skills ZIP with single top-level folder `hwpx-docs/`."""
+    skill_src = _cloud_skill_src(source)
+    runtime_files = list(_iter_standalone_runtime(source))
+
+    if dry_run:
+        print(f"[dry-run] pack {label} skill zip ({len(runtime_files) + 1} files) -> {zip_out}")
+        return
+
+    zip_out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        zf.write(skill_src, "hwpx-docs/SKILL.md")
+        for src_file, rel_posix in runtime_files:
+            zf.write(src_file, f"hwpx-docs/{rel_posix}")
+
+    size_kb = zip_out.stat().st_size / 1024.0
+    print(f"Packed {label} skill zip ({len(runtime_files) + 1} files, {size_kb:.1f} KB) -> {zip_out}")
+
+
+def install_muse(source: Path, skills_dir: Path | None, standalone: bool, dry_run: bool) -> None:
+    """Install the Meta Muse Linux VM custom skill into ~/workspace/custom-skills/hwpx-docs/."""
+    dest = (skills_dir or default_muse_skills_dir()).expanduser().resolve()
+    install_skill_dir(source, dest, standalone=standalone, label="Meta Muse", dry_run=dry_run)
+    if not standalone:
+        print("Note: lightweight install expects the repo at ~/workspace/tools/hwpx-docs (or HWPX_DOCS_ROOT).")
+
+
+def install_duet(source: Path, zip_out: Path | None, dry_run: bool) -> None:
+    """Package a self-contained Claude.ai / Claude Duet Custom Skill ZIP (spec-based, untested)."""
+    dest_zip = (zip_out or Path.cwd() / "hwpx-docs-duet-skill.zip").expanduser().resolve()
+    pack_skill_zip(source, dest_zip, label="Claude Duet", dry_run=dry_run)
+    print("Upload the ZIP in claude.ai -> Customize -> Skills (spec-based, not yet field-tested on Claude Duet).")
+
+
+def install_pickle(
+    source: Path,
+    skills_dir: Path | None,
+    zip_out: Path | None,
+    standalone: bool,
+    dry_run: bool,
+) -> None:
+    """Install or package the portable Agent Skill for Pickle (spec-based, untested)."""
+    if skills_dir is not None and zip_out is None:
+        dest = skills_dir.expanduser().resolve()
+        install_skill_dir(source, dest, standalone=standalone, label="Pickle", dry_run=dry_run)
+    else:
+        dest_zip = (zip_out or Path.cwd() / "hwpx-docs-pickle-skill.zip").expanduser().resolve()
+        pack_skill_zip(source, dest_zip, label="Pickle", dry_run=dry_run)
+    print("Note: Pickle support follows the open Agent Skills (SKILL.md) standard and is not yet field-tested.")
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Install hwpx-docs locally for Antigravity and/or Codex.")
+    p = argparse.ArgumentParser(
+        description="Install hwpx-docs locally (Antigravity, Codex, Meta Muse) or pack a skill ZIP (Claude Duet, Pickle)."
+    )
     p.add_argument(
         "--target",
-        choices=("antigravity", "codex", "all"),
+        choices=("antigravity", "codex", "all", "muse", "duet", "pickle"),
         default="all",
-        help="Target platform(s) to install to (default: all).",
+        help="Target platform: antigravity, codex, all (antigravity+codex), muse, duet, or pickle.",
     )
     p.add_argument(
         "--dry-run",
@@ -130,6 +260,23 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         type=Path,
         default=default_antigravity_dir(),
         help="Antigravity plugins directory (default: ~/.gemini/config/plugins).",
+    )
+    p.add_argument(
+        "--skills-dir",
+        type=Path,
+        default=None,
+        help="Target custom-skills root for muse (default: ~/workspace/custom-skills) or pickle folder install.",
+    )
+    p.add_argument(
+        "--zip-out",
+        type=Path,
+        default=None,
+        help="Output .zip path for duet (default: ./hwpx-docs-duet-skill.zip) or pickle (default: ./hwpx-docs-pickle-skill.zip).",
+    )
+    p.add_argument(
+        "--standalone",
+        action="store_true",
+        help="Include self-contained CLI runtime (lib/presets/templates/docs) in muse or pickle folder installs.",
     )
     p.add_argument(
         "--source",
@@ -166,6 +313,12 @@ def main(argv: list[str] | None = None) -> int:
             install_antigravity(source, args.antigravity_dir.expanduser().resolve(), dry_run=args.dry_run)
         if args.target in ("codex", "all"):
             install_codex(source, with_forms=args.with_forms, with_privacy=args.with_privacy, dry_run=args.dry_run)
+        if args.target == "muse":
+            install_muse(source, args.skills_dir, standalone=args.standalone, dry_run=args.dry_run)
+        if args.target == "duet":
+            install_duet(source, args.zip_out, dry_run=args.dry_run)
+        if args.target == "pickle":
+            install_pickle(source, args.skills_dir, args.zip_out, standalone=args.standalone, dry_run=args.dry_run)
     except Exception as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

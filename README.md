@@ -4,7 +4,7 @@
 
 <h1>hwpx-docs</h1>
 
-<p>한컴오피스 한글에서 여는 HWPX와 HWP 문서를 만들고 읽고 고치고 검사하는 Claude Code · Codex · Antigravity 플러그인</p>
+<p>한컴오피스 한글에서 여는 HWPX와 HWP 문서를 만들고 읽고 고치고 검사하는 Claude Code · Codex · Antigravity 플러그인 및 클라우드 VM 에이전트(Meta Muse 실측 · Claude Duet·Pickle 규격 지원) 어댑터</p>
 
 <p>
 <a href="https://blackbuddle.github.io/hwpx-docs/">소개 페이지</a> ·
@@ -37,7 +37,7 @@ HWPX(공개 국가표준 OWPML, KS X 6101)와 HWP(HWP 5.0, 한글의 바이너�
 
 ## 한눈에 보기
 
-Claude Code, Codex, Antigravity에 설치하고 말로 시키면 이런 일을 합니다.
+Claude Code, Codex, Antigravity에 설치하거나 Meta Muse 같은 클라우드 VM 에이전트에 연결해 말로 시키면 이런 일을 합니다. 특히 Meta Muse처럼 리눅스 격리 VM 환경이라 한컴오피스 한글을 설치할 수 없는 환경에서는 한글 없이 Python 표준 라이브러리만으로 `.hwpx`·`.hwp`를 만들고 검사할 수 있어 효과가 큽니다.
 
 - **문서 만들기**: JSON 스펙, Markdown, HTML에서 .hwpx와 .hwp로. 표, 도형, 그림, 차트, 수식, 각주, 머리말·꼬리말, 공문 형식 지원
 - **고치기**: 받은 .hwpx와 .hwp를 읽어 글자만 바꾸거나 문단·행·칸을 늘려 다시 만들기
@@ -149,6 +149,31 @@ python tools/install_local.py --target antigravity
 python tools/install_local.py --target all --dry-run
 ```
 
+### 클라우드 VM 에이전트 (Meta Muse · Claude Duet · Pickle)
+
+Meta Muse처럼 **리눅스 격리 VM 환경**에서 동작하는 클라우드 에이전트는 Windows 전용 한컴오피스 한글을 설치할 수 없는 제약이 있습니다. `hwpx-docs`는 한글 프로그램 없이 Python 3.10+ 표준 라이브러리만으로 `.hwpx`·`.hwp` 생성, 읽기, 양식 채우기, 공문 검사(`gongmun-check`), 가독성·쪽 맞춤, SVG/HTML 미리보기까지 처리하므로 한글 설치가 제한된 VM 환경에서 특히 효과적입니다. 기존 Claude Code·Codex·Antigravity 플러그인 통로(`skills/`, `plugin.json`, `addons/`)는 수정하지 않고 별도 공용 스킬([`adapters/cloud-vm/hwpx-docs/SKILL.md`](adapters/cloud-vm/hwpx-docs/SKILL.md))로 제공합니다.
+
+| 에이전트 | 검증 상태 | 설치·연동 방법 |
+|---|---|---|
+| **Meta Muse** | **실측 완료** (2026-12-15, 리눅스 VM) | 공개 저장소 클론 후 `--target muse`로 `~/workspace/custom-skills/hwpx-docs/SKILL.md` 설치 (`md`·`text`·`slots`·`preview` SVG/HTML, 공문 3건 + 복합 공문 1건, `gongmun-check` 4/4 통과) |
+| **Claude Duet** | **미실측** (규격 기반 지원) | `--target duet`으로 자립형 `.zip` 생성 후 `claude.ai` → `Customize > Skills` 업로드 |
+| **Pickle (피클)** | **미실측** (규격 기반 지원) | `--target pickle`로 Agent Skills 자립형 `.zip` 내보내기 또는 `--skills-dir <경로>` 설치 |
+
+```bash
+# 1) Meta Muse (리눅스 VM 실측 완료)
+git clone https://github.com/BlackBuddle/hwpx-docs.git ~/workspace/tools/hwpx-docs
+python3 ~/workspace/tools/hwpx-docs/tools/install_local.py --target muse
+
+# 2) Claude Duet (미실측 · claude.ai Custom Skills 자립형 .zip 패키징)
+python tools/install_local.py --target duet
+
+# 3) Pickle (미실측 · Agent Skills .zip 또는 폴더 설치)
+python tools/install_local.py --target pickle
+python tools/install_local.py --target pickle --skills-dir <스킬_폴더_경로> --standalone
+```
+
+리눅스 VM에서의 시행착오(`hd selftest` 5개 Windows 전제 모듈, `--no-png` + Chromium A4 `794px` 요소 캡처, `convert` vs `.hwp` 직접 생성, VM 대체 글꼴 안내)와 대화창 복사용 설정 문구는 [클라우드 VM 에이전트 가이드](docs/cloud-agents.md)에 정리했습니다.
+
 | 스킬 | 하는 일 |
 |---|---|
 | hwpx-core | 스펙으로 만들기, 읽기, 만들고 확인하는 순서, 다른 스킬 안내 |
@@ -171,7 +196,7 @@ python tools/install_local.py --target all --dry-run
 |---|---|---|
 | 만들기·읽기·채우기·추출 (`build`, `read`, `md`, `html`, `slots`, `edit`, `guard`, `text`, `form`), 파일은 .hwpx와 .hwp 모두 | 필요 없음 | Python 3.10 이상(3.14에서 시험), 운영체제 무관 |
 | 점검과 고치기 (`readability`, `check`, `pagefit`, `gongmun-check`), 개인 정보 가리기 (`secure --mask-private`), .hwpx와 .hwp 모두 | 필요 없음 | Python 3.10 이상 |
-| 한글 없이 쪽 그림 (`preview`, `render hwpx f --backend preview`) | 필요 없음 | 쪽 SVG·HTML은 어디서나 나옵니다. PNG는 Windows의 Microsoft Edge로 만듭니다. 한글과 같은 줄 나눔을 보려면 한글 글꼴(함초롬바탕 등)이 설치돼 있어야 합니다 |
+| 한글 없이 쪽 그림 (`preview`, `render hwpx f --backend preview`) | 필요 없음 | 쪽 SVG·HTML은 어디서나 나옵니다(리눅스 VM에서는 `--no-png` 권장). PNG는 Windows의 Microsoft Edge로 만듭니다. 한글 글꼴(함초롬바탕 등)이 없는 VM에서는 미리보기만 대체 글꼴로 표시되며 결과 `.hwpx`/`.hwp`의 글꼴 지정은 유지됩니다 |
 | 실제 글꼴 폭으로 줄 수 계산 | 필요 없음 | Windows(GDI). 다른 운영체제에서는 추정 폭을 씁니다 |
 | 한글로 쪽 그림 그리기, 열리는지 확인, 왕복 시험 (`render`, `roundtrip`) | 한글 2024 | Windows, pywin32 |
 | HWP↔HWPX 변환, PDF 저장 (`convert`) | 한글 2024 | Windows, pywin32. 한글 없이 바꾸려면 `hd hwp tohwpx`, `hd hwp fromhwpx` |
@@ -583,6 +608,7 @@ C11 보안은 0.2.0의 5개에 "보호된 파일 읽기"가 더해져 6개 항�
 hwpx-docs is a Claude Code, Codex, and Antigravity plugin that makes, reads, edits and checks HWPX documents (OWPML, Korean standard KS X 6101) and HWP documents (the binary HWP 5.0 format) for Hancom Office Hangul, with the same commands for both. Version 0.5.0. Generation needs only the Python 3.10+ standard library on any OS; rendering in Hangul, conversion and password protection need Windows with Hangul 2024 and pywin32.
 
 - Install (Claude Code): `/plugin marketplace add BlackBuddle/hwpx-docs`, then `/plugin install hwpx-docs@blackbuddle` (11 skills). Codex: `codex plugin marketplace add . && codex plugin add hwpx-docs@blackbuddle`. Antigravity: `python tools/install_local.py --target antigravity` (or `--target all`).
+- Cloud VM agents (Meta Muse, Claude Duet, Pickle): especially effective on Linux VM agents where Windows-only Hangul cannot be installed, since `hwpx-docs` creates, reads, fills, checks, and SVG-previews `.hwpx` and `.hwp` using Python 3.10+ stdlib only. **Meta Muse is field-tested** on Linux VM (2026-12-15: `md`, `text`, `slots`, `preview` SVG/HTML, 3 official docs + 1 complex form, 4/4 `gongmun-check` passes; `python3 tools/install_local.py --target muse`); **Claude Duet and Pickle are spec-based and untested** (`--target duet` packs a self-contained Claude.ai Skills ZIP; `--target pickle` exports a standard Agent Skills ZIP or folder). Existing plugin paths (`skills/`, `plugin.json`, `addons/`) are untouched. See [docs/cloud-agents.md](docs/cloud-agents.md).
 - Version 0.5.0: single-repo support across Claude Code (`.claude-plugin/`), Codex (`.codex-plugin/`, `.agents/plugins/marketplace.json`, `codex-hooks.json`), and Antigravity (`plugin.json`, `tools/install_local.py`, `agy_hook.py`); lightweight Code Mode with `hd pipe make|fill|run` (single-turn build, `--pagefit`, `--preview`, `--no-png`, and `hwpx-docs-privacy` fail-closed pseudonym tag integration) and `hd lookup spec|rule|gongmun|cmd <query>` (cuts doc tokens from 18,792 to 279, -98.5%, and from 26,507 to 812, -96.9%, including gongmun references); runtime speedups via `registry.py` caching (`hd md` 6.46x faster: 1,358 ms to 210 ms), single-launch Edge + WinRT PNG + 24-byte IHDR check (PNG preview 2.06x faster), and lazy `privacy` detector loading (across 6 official examples excluding 1 outlier, batch build + PNG dropped from 59.8 s to 25.3 s, 2.36x / -57.7%; gongmun Markdown build 3.35x faster; `--no-png` intermediate SVG checks average 0.75 s); extended readability auto-fixes (`RD01`–`RD17`) covering `RD15` multi-level list/bullet hanging vertical alignment (`hang`/`hang_under`, `auto_left` tab adjustment in `core/read.py` and `preview/layout.py`, opt-out `"hang": false`), `RD16` proportional scaling for wide tables and `0 mm` horizontal margins for flow tables, `RD17` bottom-border separation (`border_offset[3]=0`, `after -> 0`, `5.5 pt+` next-block top margin transfer, blocked from re-expansion in pagefit step 8), `RD10` 3+ row repeating headers (excluding vertical key-value tables), `RD08` `keep_next` on table/figure intros, `RD02` body `condense: 15` / narrow cell `align: 'left'`, and `pipe make` default `widow: true` plus bottom-center page numbers for 2+ page documents; new `gongmun` pagefit profile (`pagefit/profiles/gongmun.json`) keeping intermediate pages >= 85% full, splitting 20%+ height tables across rows with repeating headers (`min_rows: 2`) when >= 35 mm would stay empty, running `hold_whole()` first with split-balance refinement, auto-applied in `hd pipe make` for gongmun Markdown presets (`--pagefit none` to disable) with `PAGEFIT WARN` when under 85%; `hwpcom.py` ignores Windows 11 IME overlay window (`UAC_InputIndicatorOverlayWnd`), all 7 `examples/` rebuilt on 0.5.0, and the [showcase site](https://blackbuddle.github.io/hwpx-docs/) (`site/`) redesigned with an engineering dark-motion layout.
 - Version 0.4.1: list items put their text on one column (a TAB after the mark, spec key `hang`): wrapped lines start under the first letter of the item text, the mark of a sub-level starts on the text column of its parent (report preset; the 공문 levels keep 2 characters per level), 붙임 lines and HTML `<ol start>` / `<li value>` follow the same rules; measured on Hangul 2024 at 300 dpi, the offset between line 1 and line 2 is 0.06 mm or less (before: 0.3 to 2 mm). Readability rule RD14 (a paragraph whose last line holds only a few words) is fixed with the character spacing of the paragraph (-8 % to +4 %, in 1 % steps) for a new Markdown document and only reported for an existing document and for HTML. The spacing model is a % of each character width, spaces included; textfit line counts differ from Hangul in 0 of 144 test paragraphs (master: 15 of 144). Table cells: Markdown cells are centred vertically, a cell over several rows is centred in the spanned height, CSS `height` rows work (a 30 mm row was 5.8 mm, now 30.3 mm in Hangul), the width of a cell under a row-span is right, and the text of a cell is justified by default (a one-line cell stays left). A wrong `hang_mark` pattern gives one message and exit code 2. The 7 examples were rebuilt.
 - Version 0.4.0: the binary .hwp is read and written without Hangul (checked on 153 official blank forms against Hangul 2024: .hwp -> HWPX equal to Hangul's own HWPX for 130, HWPX -> .hwp equal to Hangul's own save for 153 (150 when the 3 differences that keep an original value, with their reasons, are not allowed), the round trip equal at Hangul's level for 129, the written files open in Hangul with the same page count for 153 of 153; not byte equal, and the differences are listed in the Korean section ".hwp 지원"); a table is treated as a character by default (a long table, a table with repeated header rows or a table with a position flows); two optional add-on plugins from the same marketplace: `hwpx-docs-forms` (layout rules of official Korean forms) and `hwpx-docs-privacy` (the model sees pseudonym tags such as `⟪성명1⟫` instead of the personal data that its rules find; real values stay in a local vault and return when a document is written; hooks refuse direct reads of the documents). The privacy layer prevents slips in everyday work; it is not a boundary against someone who works around it on purpose, it is rule-based and can miss an odd layout, and it gives no legal guarantee (all known limits are listed in the Korean section "개인정보 보호의 한계"). Install: `/plugin install hwpx-docs-forms@blackbuddle`, `/plugin install hwpx-docs-privacy@blackbuddle`.
